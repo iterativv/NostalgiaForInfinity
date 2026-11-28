@@ -71,7 +71,7 @@ class NostalgiaForInfinityX7(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v17.5.302"
+    return "v17.5.303"
 
   stoploss = -0.99
 
@@ -23479,6 +23479,8 @@ class NostalgiaForInfinityX7(IStrategy):
             & ((stochrsi_k_15m_lt_70) | (stochrsi_k_1h_lt_70) | (stochrsi_k_1d_lt_90) | (roc_9_1d_lt_20))
             # 15m high, 1h high & overbought
             & ((stochrsi_k_15m_lt_70) | (stochrsi_k_1h_lt_80) | (roc_9_1h_lt_40))
+            # 15m high, 1h high & overbought
+            & ((stochrsi_k_15m_lt_90) | (stochrsi_k_1h_lt_90) | (roc_9_1h_lt_10))
           )
 
           # Logic — Breakout above BB upper with momentum
