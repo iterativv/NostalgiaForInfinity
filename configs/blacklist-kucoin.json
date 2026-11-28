@@ -192,6 +192,9 @@
       // Bybit removes the TOWNSUSDT perp on 2026-11-27. TOWNS -41.8% over thirty days. Perps on
       // binance, bybit and bitget; spot on binance.
       "(TOWNS)/.*",
+      // Bybit spot delisting (iterativ, 2026-11-28) — Bybit ends KOR/USDT spot and liquidates Alpha
+      // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
+      "(KOR)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
@@ -242,6 +245,8 @@
       "(NIGHT|ROAM)/.*",
       // KuCoin spot delisting 2026-11-05 08:00 UTC (names from the notice not already covered)
       "(ANOME|BCUT|CESS|ECHO|ES|EYWA|GAIA|ION|LADYS|NOON|PIGGY|SUNDOG|SUP|U2U|VAYLA|XTER)/.*",
+      // KuCoin delisting 2026-11-30 (XMR, KuCoin only; still listed and liquid on other exchanges)
+      "(XMR)/.*",
       // Tokenized stocks (STOCK suffix — universal forward-protection)
       ".*STOCK/.*",
       // Tokenized stocks (direct ticker, no STOCK suffix)
