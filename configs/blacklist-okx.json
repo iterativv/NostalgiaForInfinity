@@ -192,6 +192,10 @@
       // Bybit removes the TOWNSUSDT perp on 2026-11-27. TOWNS -41.8% over thirty days. Perps on
       // binance, bybit and bitget; spot on binance.
       "(TOWNS)/.*",
+      // Centrifuge converts CFG into company equity (CP172, one share per token) and ends token
+      // support; Coinbase suspends CFG on 2026-12-18 and paid listings / market making stop after the
+      // subscription period. Perps on binance, bybit and bitget; -36.0% over thirty days.
+      "(CFG)/.*",
       // Bybit spot delisting (iterativ, 2026-11-28) — Bybit ends KOR/USDT spot and liquidates Alpha
       // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
       "(KOR)/.*",
