@@ -188,6 +188,20 @@
       // Pump-and-dump (iterativ, 2026-11-22) — SkyAI, +31.4% on 2026-11-21 on a 51% range and a 26%
       // range the day before; ~$98M/day on the binance perp. Bybit lists it as SKYAI1.
       "(SKYAI|SKYAI1)/.*",
+      // Binance Monitoring Tag + Bybit perp delisting (iterativ, 2026-11-25) — tagged 2026-09-04;
+      // Bybit removes the TOWNSUSDT perp on 2026-11-27. TOWNS -41.8% over thirty days. Perps on
+      // binance, bybit and bitget; spot on binance.
+      "(TOWNS)/.*",
+      // Centrifuge converts CFG into company equity (CP172, one share per token) and ends token
+      // support; Coinbase suspends CFG on 2026-12-18 and paid listings / market making stop after the
+      // subscription period. Perps on binance, bybit and bitget; -36.0% over thirty days.
+      "(CFG)/.*",
+      // Bybit spot delisting (iterativ, 2026-11-28) — Bybit ends KOR/USDT spot and liquidates Alpha
+      // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
+      "(KOR)/.*",
+      // iterativ, 2026-11-29.
+      "(COAI|DATAIP|PRL|TAG|ZEST)/.*",
+      "(XNY)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
@@ -238,12 +252,16 @@
       "(NIGHT|ROAM)/.*",
       // KuCoin spot delisting 2026-11-05 08:00 UTC (names from the notice not already covered)
       "(ANOME|BCUT|CESS|ECHO|ES|EYWA|GAIA|ION|LADYS|NOON|PIGGY|SUNDOG|SUP|U2U|VAYLA|XTER)/.*",
+      // KuCoin delisting 2026-11-30 (XMR, KuCoin only; still listed and liquid on other exchanges)
+      "(XMR)/.*",
       // Tokenized stocks (STOCK suffix — universal forward-protection)
       ".*STOCK/.*",
       // Tokenized stocks (direct ticker, no STOCK suffix)
       "(AAPL|AMD|ARM|ASTS|CRWV|DELL|GOOGL|IREN|LITE|MRVL|MU|NBIS|QCOM|SNDK|SPCX|AAOI|AMZN|APLD|AVGO|BABA|BE|COHR|HOOD|INTC|IONQ|META|PLTR|SQQQ|TQQQ|TSLA|TSM)/.*",
       // kucoin xStocks tickers of the stocks above (iterativ, 2026-11-05 / 2026-11-06)
       "(INTC|AAPL|AMZN|HOOD|META|SPCX|TSLA)X/.*",
+      // KuCoin spot stock tokens (ON suffix, info.market == "Stocks")
+      "(AAPLON|AMZNON|ANTX|COINX|CRCLX|GOOGLON|METAON|MSFTON|MSTRX|MUON|NVDAON|NVDAX|QQQON|SPYON|TSLAON)/.*",
       // Commodities (tokenized energy/metal perps — crypto gold XAUT/PAXG kept above)
       "(CL|BZ|NATGAS|XPT)/.*",
       // Tokenized stocks (X-suffix)
