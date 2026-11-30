@@ -200,7 +200,7 @@
       // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
       "(KOR)/.*",
       // iterativ, 2026-11-29.
-      "(COAI|DATAIP|PRL|TAG|ZEST)/.*",
+      "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
       "(XNY)/.*",
       // MEXC ST (iterativ, 2026-11-25) — ST 2026-11-25, delisting 2026-12-02. Already listed in the
       // other nine files; this closes the gap where Bybit still lists a WAVES perp.
