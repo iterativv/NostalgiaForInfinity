@@ -746,6 +746,8 @@ class NostalgiaForInfinityX8(IStrategy):
   bad_trade_controller_structure_break_exit_enable = True
   bad_trade_controller_structure_break_ema_gap_pct = 35.0
   bad_trade_controller_structure_break_min_adverse_move_pct = 25.0
+  # Daily candles the EMA 50 and EMA 200 must already have before the structure break reads them
+  bad_trade_controller_structure_break_ema_min_age_days = 30
   bad_trade_controller_stale_exit_enable = True
   bad_trade_controller_stale_min_age_days = 100.0
   bad_trade_controller_stale_max_daily_range_pct = 7.0
@@ -1222,6 +1224,7 @@ class NostalgiaForInfinityX8(IStrategy):
       "bad_trade_controller_structure_break_exit_enable",
       "bad_trade_controller_structure_break_ema_gap_pct",
       "bad_trade_controller_structure_break_min_adverse_move_pct",
+      "bad_trade_controller_structure_break_ema_min_age_days",
       "bad_trade_controller_stale_exit_enable",
       "stake_abandon_enable",
       "stake_abandon_loss_ratio_spot",
@@ -1769,6 +1772,15 @@ class NostalgiaForInfinityX8(IStrategy):
     )
     if first_entry_adverse_move_pct is None or not np.isfinite(first_entry_adverse_move_pct):
       return None
+    # A freshly started EMA is still close to its plain average and not a trend reading yet
+    for ema_age_col in ("EMA_50_AGE_1d", "EMA_200_AGE_1d"):
+      ema_age_1d = last_candle.get(ema_age_col)
+      if (
+        ema_age_1d is not None
+        and np.isfinite(ema_age_1d)
+        and ema_age_1d < self.bad_trade_controller_structure_break_ema_min_age_days
+      ):
+        daily_ema_gap_pct = None
     if (
       self.bad_trade_controller_structure_break_exit_enable
       and daily_ema_gap_pct is not None
@@ -3427,9 +3439,14 @@ class NostalgiaForInfinityX8(IStrategy):
     if self.system_v4_bad_trade_exit_enable or self.legacy_system_bad_trade_exit_enable:
       nonzero_low_np = np.where(low_np == 0.0, np.nan, low_np)
       daily_range_pct_np = (high_np - low_np) / nonzero_low_np * 100.0
+      ema_50_np = ta.EMA(close_np, timeperiod=50)
+      ema_200_np = ta.EMA(close_np, timeperiod=200)
       bad_trade_exit_indicators = {
-        "EMA_50": ta.EMA(close_np, timeperiod=50),
-        "EMA_200": ta.EMA(close_np, timeperiod=200),
+        "EMA_50": ema_50_np,
+        "EMA_200": ema_200_np,
+        # Daily candles since each EMA first had a value (0 while it is still NaN)
+        "EMA_50_AGE": np.cumsum(np.isfinite(ema_50_np)),
+        "EMA_200_AGE": np.cumsum(np.isfinite(ema_200_np)),
         "RANGE_PCT_14": ta_sma(daily_range_pct_np, timeperiod=14),
       }
 
@@ -3498,7 +3515,7 @@ class NostalgiaForInfinityX8(IStrategy):
         "low_min_30",
       ]
       if bad_trade_exit_indicators:
-        debug_cols.extend(["EMA_50", "EMA_200", "RANGE_PCT_14"])
+        debug_cols.extend(["EMA_50", "EMA_200", "EMA_50_AGE", "EMA_200_AGE", "RANGE_PCT_14"])
 
       self.validate_indicators(df=informative_1d, columns=debug_cols, pair=metadata_pair, timeframe=info_timeframe)
 
