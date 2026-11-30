@@ -200,7 +200,7 @@
       // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
       "(KOR)/.*",
       // iterativ, 2026-11-29.
-      "(COAI|DATAIP|PRL|TAG|ZEST)/.*",
+      "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
       "(XNY)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
