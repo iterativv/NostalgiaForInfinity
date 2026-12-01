@@ -6609,6 +6609,7 @@ class NostalgiaForInfinityX8(IStrategy):
     rsi_3_15m_gt_45 = rsi_3_15m > 45.0
     rsi_3_15m_gt_50 = rsi_3_15m > 50.0
     rsi_3_15m_gt_55 = rsi_3_15m > 55.0
+    rsi_3_15m_gt_65 = rsi_3_15m > 65.0
     rsi_3_15m_lt_20 = rsi_3_15m < 20.0
     rsi_3_15m_lt_25 = rsi_3_15m < 25.0
     rsi_3_15m_lt_30 = rsi_3_15m < 30.0
@@ -6660,6 +6661,8 @@ class NostalgiaForInfinityX8(IStrategy):
     rsi_3_lt_46 = rsi_3 < 46.0
     rsi_3_lt_50 = rsi_3 < 50.0
     rsi_3_lt_70 = rsi_3 < 70.0
+    rsi_3_lt_75 = rsi_3 < 75.0
+    rsi_3_lt_80 = rsi_3 < 80.0
     rsi_3_lt_90 = rsi_3 < 90.0
     rsi_3_lt_95 = rsi_3 < 95.0
     rsi_3_lt_97 = rsi_3 < 97.0
@@ -6792,6 +6795,7 @@ class NostalgiaForInfinityX8(IStrategy):
     aroonu_14_15m_gt_10 = aroonu_14_15m > 10.0
     aroonu_14_15m_gt_15 = aroonu_14_15m > 15.0
     aroonu_14_15m_gt_20 = aroonu_14_15m > 20.0
+    aroonu_14_15m_gt_25 = aroonu_14_15m > 25.0
     aroonu_14_15m_gt_30 = aroonu_14_15m > 30.0
     aroonu_14_15m_gt_40 = aroonu_14_15m > 40.0
     aroonu_14_15m_gt_50 = aroonu_14_15m > 50.0
@@ -6819,6 +6823,7 @@ class NostalgiaForInfinityX8(IStrategy):
     aroonu_14_1d_gt_10 = aroonu_14_1d > 10.0
     aroonu_14_1d_gt_15 = aroonu_14_1d > 15.0
     aroonu_14_1d_gt_20 = aroonu_14_1d > 20.0
+    aroonu_14_1d_gt_25 = aroonu_14_1d > 25.0
     aroonu_14_1d_gt_30 = aroonu_14_1d > 30.0
     aroonu_14_1d_gt_40 = aroonu_14_1d > 40.0
     aroonu_14_1d_gt_50 = aroonu_14_1d > 50.0
@@ -6857,6 +6862,7 @@ class NostalgiaForInfinityX8(IStrategy):
     aroonu_14_1h_lt_40 = aroonu_14_1h < 40.0
     aroonu_14_1h_lt_45 = aroonu_14_1h < 45.0
     aroonu_14_1h_lt_50 = aroonu_14_1h < 50.0
+    aroonu_14_1h_lt_55 = aroonu_14_1h < 55.0
     aroonu_14_1h_lt_60 = aroonu_14_1h < 60.0
     aroonu_14_1h_lt_65 = aroonu_14_1h < 65.0
     aroonu_14_1h_lt_70 = aroonu_14_1h < 70.0
@@ -6881,8 +6887,10 @@ class NostalgiaForInfinityX8(IStrategy):
     aroonu_14_4h_lt_80 = aroonu_14_4h < 80.0
     aroonu_14_4h_lt_85 = aroonu_14_4h < 85.0
     aroonu_14_4h_lt_90 = aroonu_14_4h < 90.0
+    aroonu_14_4h_lt_95 = aroonu_14_4h < 95.0
     aroonu_14_4h_lt_100 = aroonu_14_4h < 100.0
     aroonu_14_1d_lt_5 = aroonu_14_1d < 5.0
+    aroonu_14_1d_lt_10 = aroonu_14_1d < 10.0
     aroonu_14_1d_lt_15 = aroonu_14_1d < 15.0
     aroonu_14_1d_lt_25 = aroonu_14_1d < 25.0
     aroonu_14_1d_lt_30 = aroonu_14_1d < 30.0
@@ -6964,7 +6972,10 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_gt_40 = stochrsi_k > 40.0
     stochrsi_k_gt_55 = stochrsi_k > 55.0
     stochrsi_k_gt_60 = stochrsi_k > 60.0
+    stochrsi_k_gt_65 = stochrsi_k > 65.0
     stochrsi_k_gt_80 = stochrsi_k > 80.0
+    stochrsi_k_gt_85 = stochrsi_k > 85.0
+    stochrsi_k_gt_90 = stochrsi_k > 90.0
     stochrsi_k_15m_gt_5 = stochrsi_k_15m > 5.0
     stochrsi_k_15m_gt_10 = stochrsi_k_15m > 10.0
     stochrsi_k_15m_gt_15 = stochrsi_k_15m > 15.0
@@ -6984,8 +6995,10 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_4h_gt_25 = stochrsi_k_4h > 25.0
     stochrsi_k_4h_gt_30 = stochrsi_k_4h > 30.0
     stochrsi_k_4h_gt_40 = stochrsi_k_4h > 40.0
+    stochrsi_k_4h_gt_45 = stochrsi_k_4h > 45.0
     stochrsi_k_4h_gt_50 = stochrsi_k_4h > 50.0
     stochrsi_k_4h_gt_60 = stochrsi_k_4h > 60.0
+    stochrsi_k_4h_gt_65 = stochrsi_k_4h > 65.0
     stochrsi_k_4h_gt_70 = stochrsi_k_4h > 70.0
     stochrsi_k_4h_gt_75 = stochrsi_k_4h > 75.0
     stochrsi_k_4h_gt_80 = stochrsi_k_4h > 80.0
@@ -7055,9 +7068,12 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_1d_gt_10 = stochrsi_k_1d > 10.0
     stochrsi_k_1d_gt_15 = stochrsi_k_1d > 15.0
     stochrsi_k_1d_gt_20 = stochrsi_k_1d > 20.0
+    stochrsi_k_1d_gt_25 = stochrsi_k_1d > 25.0
     stochrsi_k_1d_gt_30 = stochrsi_k_1d > 30.0
+    stochrsi_k_1d_gt_35 = stochrsi_k_1d > 35.0
     stochrsi_k_1d_gt_40 = stochrsi_k_1d > 40.0
     stochrsi_k_1d_gt_50 = stochrsi_k_1d > 50.0
+    stochrsi_k_1d_gt_55 = stochrsi_k_1d > 55.0
     stochrsi_k_1d_gt_60 = stochrsi_k_1d > 60.0
     stochrsi_k_1d_gt_70 = stochrsi_k_1d > 70.0
     stochrsi_k_1d_lt_20 = stochrsi_k_1d < 20.0
@@ -7065,6 +7081,7 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_1d_lt_30 = stochrsi_k_1d < 30.0
     stochrsi_k_1d_lt_35 = stochrsi_k_1d < 35.0
     stochrsi_k_1d_lt_40 = stochrsi_k_1d < 40.0
+    stochrsi_k_1d_lt_45 = stochrsi_k_1d < 45.0
     stochrsi_k_1d_lt_50 = stochrsi_k_1d < 50.0
     stochrsi_k_1d_lt_55 = stochrsi_k_1d < 55.0
     stochrsi_k_1d_lt_60 = stochrsi_k_1d < 60.0
@@ -7085,6 +7102,7 @@ class NostalgiaForInfinityX8(IStrategy):
     roc_9_1h_gt_neg_10 = roc_9_1h > -10.0
     roc_9_1h_gt_neg_8 = roc_9_1h > -8.0
     roc_9_1h_gt_neg_2 = roc_9_1h > -2.0
+    roc_9_1h_gt_0 = roc_9_1h > 0.0
     roc_9_1h_lt_0 = roc_9_1h < 0.0
     roc_9_1h_lt_15 = roc_9_1h < 15.0
     roc_9_1h_lt_20 = roc_9_1h < 20.0
@@ -7107,6 +7125,7 @@ class NostalgiaForInfinityX8(IStrategy):
     roc_9_4h_gt_neg_5 = roc_9_4h > -5.0
     roc_9_4h_gt_0 = roc_9_4h > 0.0
     roc_9_4h_lt_neg_8 = roc_9_4h < -8.0
+    roc_9_4h_lt_neg_5 = roc_9_4h < -5.0
     roc_9_4h_lt_0 = roc_9_4h < 0.0
     roc_9_4h_lt_5 = roc_9_4h < 5.0
     roc_9_4h_lt_10 = roc_9_4h < 10.0
@@ -7144,6 +7163,7 @@ class NostalgiaForInfinityX8(IStrategy):
     roc_9_1d_lt_neg_10 = roc_9_1d < -10.0
     roc_9_1d_lt_neg_5 = roc_9_1d < -5.0
     roc_9_1d_lt_0 = roc_9_1d < 0.0
+    roc_9_1d_lt_5 = roc_9_1d < 5.0
     roc_9_1d_lt_10 = roc_9_1d < 10.0
     roc_9_1d_lt_15 = roc_9_1d < 15.0
     roc_9_1d_lt_20 = roc_9_1d < 20.0
@@ -39023,6 +39043,12 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((stochrsi_k_15m_gt_60) | (rsi_3_1h_lt_40) | (rsi_3_4h_gt_40))
             # 15m still high, 1h up move & low
             & ((stochrsi_k_15m_gt_60) | (rsi_3_1h_lt_50) | (aroonu_14_1h_gt_20))
+            # 1h up move & low & oversold
+            & ((rsi_3_1h_lt_70) | (aroonu_14_1h_gt_30) | (roc_9_1h_gt_0))
+            # 5m & 1h stochrsik_14_14_3_3 high, 15m low
+            & ((stochrsi_k_lt_85) | (aroonu_14_15m_gt_40) | (stochrsi_k_1h_lt_65))
+            # 5m low & stochrsik_14_14_3_3 low, 1h stochrsik_14_14_3_3 high
+            & ((aroonu_14_gt_15) | (stochrsi_k_gt_65) | (stochrsi_k_1h_lt_65))
             # 15m still high, 1h up move, 1d oversold
             & ((stochrsi_k_15m_gt_60) | (rsi_3_1h_lt_70) | (roc_9_1d_gt_neg_25))
             # 15m still high, 1h up move, 1d uptrend
@@ -39139,6 +39165,14 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((stochrsi_k_1h_gt_60) | (rsi_3_4h_lt_40) | (stochrsi_k_4h_gt_20))
             # 1h still not low enough, 4h up move & still high
             & ((stochrsi_k_1h_gt_80) | (rsi_3_4h_lt_70) | (stochrsi_k_4h_gt_60))
+            # 4h down move & uptrend & stochrsik_14_14_3_3 high
+            & ((rsi_3_4h_gt_25) | (aroonu_14_4h_lt_55) | (stochrsi_k_4h_lt_50))
+            # 5m & 4h stochrsik_14_14_3_3 high, 4h down move
+            & ((stochrsi_k_lt_90) | (rsi_3_4h_gt_30) | (stochrsi_k_4h_lt_45))
+            # 15m & 1h low, 4h up move
+            & ((aroonu_14_15m_gt_15) | (aroonu_14_1h_gt_5) | (rsi_3_4h_lt_25))
+            # 15m & 4h stochrsik_14_14_3_3 low, 4h up move
+            & ((stochrsi_k_15m_gt_15) | (rsi_3_4h_lt_45) | (stochrsi_k_4h_gt_45))
             # 4h up move, 4h & 1d uptrend
             & ((rsi_3_4h_lt_40) | (aroonu_14_4h_lt_40) | (aroonu_14_1d_lt_40))
             # 4h up move & low, 1d uptrend
@@ -39165,6 +39199,108 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((stochrsi_k_4h_gt_40) | (aroonu_14_1d_lt_70) | (roc_9_1d_gt_neg_25))
             # 1h cci collapsing, 15m cci not yet extreme, 4h no new high, 1h money still flowing in
             & ((cci_20_change_pct_1h > -35) | (cci_20_15m < 120) | (aroonu_14_4h > 25) | (cmf_20_1h > -0.05))
+            # 15m down move & stochrsik_14_14_3_3 high, 4h uptrend
+            & ((rsi_3_15m_gt_65) | (stochrsi_k_15m_lt_85) | (aroonu_14_4h_lt_40))
+            # 15m & 4h uptrend, 4h stochrsik_14_14_3_3 low
+            & ((aroonu_14_15m_lt_90) | (aroonu_14_4h_lt_90) | (stochrsi_k_4h_gt_65))
+            # 5m stochrsik_14_14_3_3 low, 1h down move, 4h uptrend
+            & ((stochrsi_k_gt_80) | (rsi_3_1h_gt_25) | (aroonu_14_4h_lt_50))
+            # 5m low & stochrsik_14_14_3_3 high, 4h uptrend
+            & ((aroonu_14_gt_75) | (stochrsi_k_lt_70) | (aroonu_14_4h_lt_80))
+            # 1h up move, 4h low & stochrsik_14_14_3_3 low
+            & ((rsi_3_1h_lt_90) | (aroonu_14_4h_gt_5) | (stochrsi_k_4h_gt_50))
+            # 5m stochrsik_14_14_3_3 high, 1h up move, 4h stochrsik_14_14_3_3 low
+            & ((stochrsi_k_lt_90) | (rsi_3_1h_lt_50) | (stochrsi_k_4h_gt_10))
+            # 15m down move & uptrend, 4h stochrsik_14_14_3_3 low
+            & ((rsi_3_15m_gt_65) | (aroonu_14_15m_lt_90) | (stochrsi_k_4h_gt_30))
+            # 4h & 1d down move, 4h uptrend
+            & ((rsi_3_4h_gt_20) | (roc_9_4h_lt_neg_5) | (rsi_3_1d_gt_35))
+            # 4h down move & low, 1d up move
+            & ((rsi_3_4h_lt_75) | (aroonu_14_4h_gt_10) | (rsi_3_1d_lt_25))
+            # 1h & 1d down move, 4h uptrend
+            & ((rsi_3_1h_gt_30) | (aroonu_14_4h_lt_95) | (rsi_3_1d_gt_55))
+            # 1d down move & uptrend & stochrsik_14_14_3_3 high
+            & ((rsi_3_1d_gt_20) | (aroonu_14_1d_lt_15) | (stochrsi_k_1d_lt_60))
+            # 5m & 15m stochrsik_14_14_3_3 low, 1d up move
+            & ((stochrsi_k_gt_65) | (stochrsi_k_15m_gt_20) | (rsi_3_1d_lt_50))
+            # 5m & 1d down move, 5m & 1d stochrsik_14_14_3_3 high, 15m up move
+            & ((rsi_3_gt_75) | (stochrsi_k_lt_85) | (rsi_3_15m_lt_80) | (rsi_3_1d_gt_30) | (stochrsi_k_1d_lt_30))
+            # 1h & 1d down move, 1d low
+            & ((rsi_3_1h_gt_25) | (rsi_3_1d_gt_30) | (aroonu_14_1d_gt_5))
+            # 5m & 4h stochrsik_14_14_3_3 low, 1h uptrend, 4h up move, 1d down move
+            & ((stochrsi_k_gt_55) | (aroonu_14_1h_lt_95) | (rsi_3_4h_lt_70) | (stochrsi_k_4h_gt_60) | (rsi_3_1d_gt_40))
+            # 5m & 1h stochrsik_14_14_3_3 high, 1d uptrend
+            & ((stochrsi_k_lt_85) | (stochrsi_k_1h_lt_70) | (aroonu_14_1d_lt_45))
+            # 1h & 1d uptrend, 1d stochrsik_14_14_3_3 high
+            & ((aroonu_14_1h_lt_95) | (aroonu_14_1d_lt_5) | (stochrsi_k_1d_lt_65))
+            # 4h stochrsik_14_14_3_3 high, 1d uptrend
+            & ((stochrsi_k_4h_lt_45) | (aroonu_14_1d_lt_45) | (roc_9_1d_lt_5))
+            # 5m up move & stochrsik_14_14_3_3 high, 1d uptrend
+            & ((rsi_3_lt_80) | (stochrsi_k_lt_90) | (aroonu_14_1d_lt_60))
+            # 5m & 4h stochrsik_14_14_3_3 high, 1d uptrend
+            & ((stochrsi_k_lt_85) | (stochrsi_k_4h_lt_55) | (aroonu_14_1d_lt_60))
+            # 1h down move & uptrend, 1d low
+            & ((rsi_3_1h_gt_15) | (aroonu_14_1h_lt_45) | (aroonu_14_1d_gt_25))
+            # 5m down move, 1h stochrsik_14_14_3_3 low, 1d uptrend
+            & ((rsi_3_lt_75) | (stochrsi_k_1h_gt_20) | (aroonu_14_1d_lt_60))
+            # 5m up move, 1d uptrend & stochrsik_14_14_3_3 high
+            & ((rsi_3_lt_80) | (aroonu_14_1d_lt_10) | (stochrsi_k_1d_lt_80))
+            # 15m down move & stochrsik_14_14_3_3 high, 1d uptrend
+            & ((rsi_3_15m_gt_40) | (stochrsi_k_15m_lt_70) | (aroonu_14_1d_lt_30))
+            # 1h down move, 4h stochrsik_14_14_3_3 high, 1d uptrend
+            & ((rsi_3_1h_gt_15) | (stochrsi_k_4h_lt_75) | (aroonu_14_1d_lt_5))
+            # 5m down move, 15m stochrsik_14_14_3_3 low, 1d low
+            & ((rsi_3_gt_70) | (stochrsi_k_15m_gt_20) | (aroonu_14_1d_gt_25))
+            # 5m stochrsik_14_14_3_3 low, 4h down move, 1d uptrend
+            & ((stochrsi_k_gt_85) | (rsi_3_4h_gt_10) | (aroonu_14_1d_lt_80))
+            # 5m down move & stochrsik_14_14_3_3 low, 15m stochrsik_14_14_3_3 high, 1h & 1d low
+            & ((rsi_3_gt_75) | (stochrsi_k_gt_85) | (stochrsi_k_15m_lt_90) | (aroonu_14_1h_gt_5) | (aroonu_14_1d_gt_5))
+            # 1h & 1d stochrsik_14_14_3_3 high, 1d uptrend
+            & ((stochrsi_k_1h_lt_60) | (aroonu_14_1d_lt_15) | (stochrsi_k_1d_lt_80))
+            # 1h up move, 4h & 1d stochrsik_14_14_3_3 high
+            & ((rsi_3_1h_lt_80) | (stochrsi_k_4h_lt_60) | (stochrsi_k_1d_lt_55))
+            # 1h up move, 4h & 1d stochrsik_14_14_3_3 high
+            & ((rsi_3_1h_lt_80) | (stochrsi_k_4h_lt_60) | (stochrsi_k_1d_lt_45))
+            # 5m stochrsik_14_14_3_3 low, 1h & 1d stochrsik_14_14_3_3 high
+            & ((stochrsi_k_gt_65) | (stochrsi_k_1h_lt_90) | (stochrsi_k_1d_lt_60))
+            # 4h low & oversold, 1d stochrsik_14_14_3_3 low
+            & ((aroonu_14_4h_gt_5) | (roc_9_4h_gt_neg_10) | (stochrsi_k_1d_gt_25))
+            # 1h stochrsik_14_14_3_3 high, 4h & 1d stochrsik_14_14_3_3 low
+            & ((stochrsi_k_1h_lt_75) | (stochrsi_k_4h_gt_20) | (stochrsi_k_1d_gt_40))
+            # 5m stochrsik_14_14_3_3 low, 1h & 1d stochrsik_14_14_3_3 high
+            & ((stochrsi_k_gt_60) | (stochrsi_k_1h_lt_75) | (stochrsi_k_1d_lt_75))
+            # 15m & 1h down move, 1d stochrsik_14_14_3_3 high
+            & ((rsi_3_15m_lt_75) | (rsi_3_1h_gt_35) | (stochrsi_k_1d_lt_65))
+            # 15m down move, 1h & 1d stochrsik_14_14_3_3 low
+            & ((rsi_3_15m_gt_50) | (stochrsi_k_1h_gt_15) | (stochrsi_k_1d_gt_55))
+            # 4h down move, 4h & 1d stochrsik_14_14_3_3 low
+            & ((rsi_3_4h_lt_55) | (stochrsi_k_4h_gt_25) | (stochrsi_k_1d_gt_55))
+            # 15m up move, 4h & 1d stochrsik_14_14_3_3 low
+            & ((rsi_3_15m_lt_90) | (stochrsi_k_4h_gt_30) | (stochrsi_k_1d_gt_25))
+            # 5m down move, 4h uptrend, 4h & 1d stochrsik_14_14_3_3 low
+            & ((rsi_3_gt_75) | (aroonu_14_4h_lt_40) | (stochrsi_k_4h_gt_15) | (stochrsi_k_1d_gt_35))
+            # 15m & 1h up move, 15m low, 1h uptrend, 1d stochrsik_14_14_3_3 low
+            & (
+              (rsi_3_15m_lt_80)
+              | (aroonu_14_15m_gt_60)
+              | (rsi_3_1h_lt_45)
+              | (aroonu_14_1h_lt_45)
+              | (stochrsi_k_1d_gt_70)
+            )
+            # 4h & 1d uptrend, 4h stochrsik_14_14_3_3 low
+            & ((aroonu_14_4h_lt_75) | (stochrsi_k_4h_gt_60) | (roc_9_1d_lt_5))
+            # 5m stochrsik_14_14_3_3 low, 4h low, 1d oversold
+            & ((stochrsi_k_gt_80) | (aroonu_14_4h_gt_5) | (roc_9_1d_gt_neg_25))
+            # 5m & 15m up move, 1d oversold
+            & ((rsi_3_lt_80) | (rsi_3_15m_lt_90) | (roc_9_1d_gt_neg_8))
+            # 5m down move, 4h low, 1d oversold
+            & ((rsi_3_gt_70) | (aroonu_14_4h_gt_10) | (roc_9_1d_gt_neg_25))
+            # 5m & 1h stochrsik_14_14_3_3 low, 1d oversold
+            & ((stochrsi_k_gt_90) | (stochrsi_k_1h_gt_10) | (roc_9_1d_gt_neg_10))
+            # 15m low, 1h uptrend, 1d oversold
+            & ((aroonu_14_15m_gt_25) | (aroonu_14_1h_lt_55) | (roc_9_1d_gt_neg_10))
+            # 5m up move & stochrsik_14_14_3_3 high, 1d uptrend
+            & ((rsi_3_lt_90) | (stochrsi_k_lt_70) | (roc_9_1d_lt_5))
           )
 
           # Logic
