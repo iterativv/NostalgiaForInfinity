@@ -7061,6 +7061,7 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_1h_lt_85 = stochrsi_k_1h < 85.0
     stochrsi_k_1h_lt_90 = stochrsi_k_1h < 90.0
     stochrsi_k_4h_lt_10 = stochrsi_k_4h < 10.0
+    stochrsi_k_4h_lt_15 = stochrsi_k_4h < 15.0
     stochrsi_k_4h_lt_20 = stochrsi_k_4h < 20.0
     stochrsi_k_4h_lt_25 = stochrsi_k_4h < 25.0
     stochrsi_k_4h_lt_30 = stochrsi_k_4h < 30.0
@@ -7101,6 +7102,7 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_1d_lt_75 = stochrsi_k_1d < 75.0
     stochrsi_k_1d_lt_80 = stochrsi_k_1d < 80.0
     stochrsi_k_1d_lt_90 = stochrsi_k_1d < 90.0
+    stochrsi_k_1d_lt_10 = stochrsi_k_1d < 10.0
 
     roc_9_1h_lt_neg_1 = roc_9_1h < -1.0
     roc_9_1h_lt_10 = roc_9_1h < 10.0
@@ -33646,6 +33648,28 @@ class NostalgiaForInfinityX8(IStrategy):
             & (roc_9_1d_lt_0)
             # 15m uptrend, 1h down move & low
             & ((aroonu_14_15m_lt_80) | (aroonu_14_1h_gt_10) | (rsi_3_1h_gt_65))
+            # 5m uptrend, 15m up move, 1h oversold
+            & ((aroonu_14_lt_75) | (rsi_3_15m_lt_70) | (roc_9_1h_gt_neg_5))
+            # 5m uptrend, 15m & 4h down move
+            & ((aroonu_14_lt_65) | (rsi_3_15m_gt_65) | (rsi_3_4h_gt_25))
+            # 4h & 1d stochrsik_14_14_3_3 low, 1d uptrend
+            & ((stochrsi_k_4h_gt_20) | (aroonu_14_1d_lt_25) | (stochrsi_k_1d_gt_30) | (rsi_3_1h_lt_50))
+            # 5m low, 4h stochrsik_14_14_3_3 low, 1d uptrend
+            & ((aroonu_14_gt_75) | (stochrsi_k_4h_gt_15) | (aroonu_14_1d_lt_30))
+            # 1h uptrend & stochrsik_14_14_3_3 low, 1d low
+            & (
+              (aroonu_14_1h_lt_25)
+              | (stochrsi_k_1h_gt_50)
+              | (aroonu_14_1d_gt_30)
+              | (stochrsi_k_1d_lt_10)
+              | (rsi_3_4h_gt_30)
+            )
+            # 4h down move, 4h & 1d stochrsik_14_14_3_3 low
+            & ((rsi_3_4h_gt_20) | (stochrsi_k_4h_gt_20) | (stochrsi_k_1d_gt_25) | (rsi_3_1h_lt_40))
+            # 15m down move, 4h stochrsik_14_14_3_3 low, 1d stochrsik_14_14_3_3 high
+            & ((rsi_3_15m_gt_65) | (stochrsi_k_4h_gt_20) | (stochrsi_k_1d_lt_60))
+            # 15m low, 4h stochrsik_14_14_3_3 high, 1d oversold
+            & ((aroonu_14_15m_gt_40) | (stochrsi_k_4h_lt_15) | (roc_9_1d_gt_neg_20))
           )
 
           # Logic — Bounce that fails to reclaim resistance
