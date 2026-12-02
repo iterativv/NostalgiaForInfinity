@@ -36566,6 +36566,12 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_gt_20) | (aroonu_14_lt_45) | (stochrsi_k_1h_gt_10) | (roc_9_1d_lt_neg_10))
             # 1h collapse already spent, 15m & 1h making lows, 4h trend weak
             & ((cci_20_change_pct_1h > -35) | (aroond_14_1h > 35) | (aroond_14_15m > 30) | (adx_14_4h < 40))
+            # 5m uptrend, 1h low, 4h still not low enough & still high
+            & ((aroonu_14_lt_15) | (stochrsi_k_1h_gt_10) | (aroonu_14_4h_lt_25) | (stochrsi_k_4h_lt_50))
+            # 5m still not low enough, 4h high, 1d downtrend
+            & ((aroonu_14_lt_10) | (stochrsi_k_4h_lt_70) | (roc_9_1d_gt_neg_30))
+            # 1h uptrend, 4h down move & downtrend, 1d low
+            & ((aroonu_14_1h_lt_15) | (rsi_3_4h_gt_15) | (roc_9_4h_gt_neg_10) | (stochrsi_k_1d_gt_15))
           )
 
           # Logic
