@@ -6736,6 +6736,7 @@ class NostalgiaForInfinityX8(IStrategy):
     rsi_3_1d_lt_80 = rsi_3_1d < 80.0
     rsi_3_1d_lt_90 = rsi_3_1d < 90.0
     rsi_3_1d_lt_95 = rsi_3_1d < 95.0
+    rsi_3_1d_gt_75 = rsi_3_1d > 75.0
     rsi_14_15m_lt_30 = rsi_14_15m < 30.0
     rsi_14_15m_lt_35 = rsi_14_15m < 35.0
     rsi_14_15m_lt_40 = rsi_14_15m < 40.0
@@ -6857,6 +6858,9 @@ class NostalgiaForInfinityX8(IStrategy):
     aroonu_14_lt_75 = aroonu_14 < 75.0
     aroonu_14_gt_45 = aroonu_14 > 45.0
     aroonu_14_gt_50 = aroonu_14 > 50.0
+    aroonu_14_gt_95 = aroonu_14 > 95.0
+    aroonu_14_lt_80 = aroonu_14 < 80.0
+    aroonu_14_lt_90 = aroonu_14 < 90.0
     aroonu_14_15m_lt_15 = aroonu_14_15m < 15.0
     aroonu_14_15m_lt_20 = aroonu_14_15m < 20.0
     aroonu_14_15m_lt_25 = aroonu_14_15m < 25.0
@@ -7136,6 +7140,7 @@ class NostalgiaForInfinityX8(IStrategy):
     stochrsi_k_1d_lt_90 = stochrsi_k_1d < 90.0
     stochrsi_k_1d_lt_10 = stochrsi_k_1d < 10.0
     stochrsi_k_1d_gt_65 = stochrsi_k_1d > 65.0
+    stochrsi_k_1d_gt_80 = stochrsi_k_1d > 80.0
 
     roc_9_1h_lt_neg_1 = roc_9_1h < -1.0
     roc_9_1h_lt_10 = roc_9_1h < 10.0
@@ -7189,6 +7194,7 @@ class NostalgiaForInfinityX8(IStrategy):
     roc_9_4h_lt_70 = roc_9_4h < 70.0
     roc_9_4h_lt_80 = roc_9_4h < 80.0
     roc_9_4h_lt_100 = roc_9_4h < 100.0
+    roc_9_4h_gt_2 = roc_9_4h > 2.0
     roc_9_1d_gt_neg_50 = roc_9_1d > -50.0
     roc_9_1d_gt_neg_100 = roc_9_1d > -100.0
     roc_9_1d_gt_neg_80 = roc_9_1d > -80.0
@@ -7259,6 +7265,7 @@ class NostalgiaForInfinityX8(IStrategy):
     roc_9_15m_gt_neg_7 = roc_9_15m > -7.0
     roc_9_15m_gt_neg_1 = roc_9_15m > -1.0
     roc_9_15m_lt_20 = roc_9_15m < 20.0
+    roc_9_15m_gt_neg_3 = roc_9_15m > -3.0
     rsi_14_change_pct_gt_0 = rsi_14_change_pct > 0.0
     rsi_3_change_pct_1d_gt_neg_20 = rsi_3_change_pct_1d > -20.0
 
@@ -33804,6 +33811,7 @@ class NostalgiaForInfinityX8(IStrategy):
             & (mfi_14_1h < 45.0)
           )
 
+        # Condition #592 - Quad-rotation stochastic pullback (Short, experimental).
         if short_entry_condition_index == 592:
           # Protections
           short_entry_logic.append(num_empty_288 <= allowed_empty_candles_288)
@@ -33811,6 +33819,14 @@ class NostalgiaForInfinityX8(IStrategy):
           short_entry_logic.append(
             # 5m low, 15m up move, 1d oversold
             ((aroonu_14_gt_75) | (rsi_3_15m_lt_50) | (roc_9_1d_gt_neg_20))
+            # 5m & 1d still not high enough, 1d uptrend
+            & ((aroonu_14_gt_95) | (rsi_3_1d_gt_75) | (roc_9_1d_lt_neg_5))
+            # 5m still not high enough, 15m still high, 1d downtrend
+            & ((aroonu_14_gt_95) | (stochrsi_k_15m_lt_35) | (roc_9_1d_gt_5))
+            # 5m uptrend, 15m still not low enough, 1d downtrend
+            & ((aroonu_14_lt_80) | (aroonu_14_15m_lt_20) | (roc_9_1d_gt_5))
+            # 5m & 15m uptrend, 1d still not high enough
+            & ((aroonu_14_lt_90) | (aroonu_14_15m_lt_30) | (stochrsi_k_1d_gt_80))
             # 5m still not low enough, 1h high, 4h uptrend
             & ((stochrsi_k_gt_80) | (stochrsi_k_1h_gt_10) | (aroonu_14_4h_lt_80))
             # 15m down move & low, 1h uptrend
@@ -33821,12 +33837,16 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_15m_gt_50) | (aroonu_14_15m_lt_20) | (stochrsi_k_4h_gt_60))
             # 15m & 1h down move, 15m uptrend
             & ((rsi_3_15m_gt_50) | (aroonu_14_15m_lt_25) | (rsi_3_1h_gt_20))
+            # 15m up move & oversold, 1h down move
+            & ((rsi_3_15m_lt_60) | (roc_9_15m_gt_neg_3) | (rsi_3_1h_gt_25))
             # 15m & 1h up move, 15m low
             & ((rsi_3_15m_lt_60) | (stochrsi_k_15m_gt_20) | (rsi_3_1h_lt_40))
             # 15m up move & still high, 1h low
             & ((rsi_3_15m_lt_60) | (stochrsi_k_15m_gt_30) | (aroonu_14_1h_gt_20))
             # 15m up move, 1h uptrend, 4h down move
             & ((rsi_3_15m_lt_70) | (aroonu_14_1h_lt_20) | (rsi_3_4h_gt_40))
+            # 15m up move, 4h still high & downtrend
+            & ((rsi_3_15m_lt_75) | (stochrsi_k_4h_lt_85) | (roc_9_4h_gt_2))
             # 15m & 1h down move, 15m low
             & ((aroonu_14_15m_gt_0) | (rsi_3_15m_gt_35) | (rsi_3_1h_gt_5))
             # 15m low & still high, 4h up move
@@ -33839,12 +33859,22 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((aroonu_14_15m_lt_20) | (stochrsi_k_15m_gt_40) | (aroonu_14_1h_gt_10))
             # 15m still high, 4h down move & uptrend
             & ((stochrsi_k_15m_gt_30) | (rsi_3_4h_gt_40) | (aroonu_14_4h_lt_75))
+            # 15m & 4h still high, 1d downtrend
+            & ((stochrsi_k_15m_lt_55) | (stochrsi_k_4h_lt_50) | (roc_9_1d_gt_5))
             # 1h & 1d down move, 4h low
             & ((rsi_3_1h_gt_30) | (stochrsi_k_4h_gt_20) | (rsi_3_1d_gt_50))
             # 1h uptrend & low, 4h still not low enough
             & ((aroonu_14_1h_lt_20) | (stochrsi_k_1h_gt_20) | (stochrsi_k_4h_gt_80))
+            # 1h low, 4h down move, 1d uptrend
+            & ((stochrsi_k_1h_gt_15) | (rsi_3_4h_gt_50) | (aroonu_14_1d_lt_80))
             # 1h & 4h low, 4h down move
             & ((stochrsi_k_1h_gt_20) | (aroonu_14_4h_gt_50) | (rsi_3_4h_gt_60))
+            # 4h down move & uptrend, 1d low
+            & ((rsi_3_4h_gt_55) | (aroonu_14_4h_lt_75) | (aroonu_14_1d_gt_5))
+            # 4h uptrend, 1d still not low enough & still low
+            & ((roc_9_4h_lt_0) | (aroonu_14_1d_lt_15) | (stochrsi_k_1d_gt_55))
+            # 1d up move & low & still not high enough
+            & ((rsi_3_1d_lt_45) | (aroonu_14_1d_gt_5) | (stochrsi_k_1d_gt_70))
           )
 
           # Logic
