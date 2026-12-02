@@ -202,6 +202,9 @@
       // iterativ, 2026-11-29.
       "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
       "(XNY)/.*",
+      // Bybit spot delisting on 2026-12-08: Bybit ends GAIBUSDT and MAJORUSDT spot trading and
+      // removes both from Convert. Spot only elsewhere (kucoin, gate, mexc, kraken); no live perp.
+      "(GAIB|MAJOR)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
