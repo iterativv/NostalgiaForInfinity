@@ -202,6 +202,9 @@
       // iterativ, 2026-11-29.
       "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
       "(XNY)/.*",
+      // Bybit spot delisting on 2026-12-08: Bybit ends GAIBUSDT and MAJORUSDT spot trading and
+      // removes both from Convert. Spot only elsewhere (kucoin, gate, mexc, kraken); no live perp.
+      "(GAIB)/.*",
       // MEXC ST (iterativ, 2026-11-25) — ST 2026-11-25, delisting 2026-12-02. Already listed in the
       // other nine files; this closes the gap where Bybit still lists a WAVES perp.
       "(WAVES)/.*",
