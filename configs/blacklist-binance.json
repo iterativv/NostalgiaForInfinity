@@ -205,6 +205,8 @@
       // Bybit spot delisting on 2026-12-08: Bybit ends GAIBUSDT and MAJORUSDT spot trading and
       // removes both from Convert. Spot only elsewhere (kucoin, gate, mexc, kraken); no live perp.
       "(GAIB|MAJOR)/.*",
+      // NESA (bybit perp), MHA (bitget, kucoin, mexc spot), NES (gate, mexc, okx perps; spot elsewhere).
+      "(MHA|NES|NESA)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
