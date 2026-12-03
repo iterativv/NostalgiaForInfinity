@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.0.363"
+    return "v18.0.364"
 
   stoploss = -0.99
 
@@ -15069,6 +15069,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1h_gt_60) | (aroonu_14_4h_lt_90) | (roc_9_4h_lt_30))
             # 1h down move, 1h still high, 4h high & overbought
             & ((rsi_3_1h_gt_60) | (stochrsi_k_1h_lt_40) | (stochrsi_k_4h_lt_80) | (roc_9_4h_lt_40))
+            # 1h & 4h down move, 4h high
+            & ((rsi_3_1h_gt_65) | (rsi_3_4h_gt_65) | (stochrsi_k_4h_lt_80))
             # 1h & 1d down move, 1h high, 4h high & overbought
             & ((rsi_3_1h_gt_65) | (rsi_3_1d_gt_65) | (aroonu_14_1h_lt_80) | (aroonu_14_4h_lt_90) | (roc_9_4h_lt_10))
             # 1h down move, 15m still high, 1h high, 1d high
@@ -15137,6 +15139,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1d_gt_55) | (aroonu_14_1h_lt_80) | (stochrsi_k_1d_lt_70))
             # 1d down move, 1h & 4h high
             & ((rsi_3_1d_gt_65) | (aroonu_14_1h_lt_80) | (aroonu_14_4h_lt_100))
+            # 15m downtrend, 4h high
+            & ((cmf_20_15m_gt_neg_0_50) | (stochrsi_k_4h_lt_80))
             # 1h downtrend, 4h high
             & ((cmf_20_1h_gt_neg_0_25) | (aroonu_14_4h_lt_80) | (stochrsi_k_4h_lt_70))
             # 15m still high, 1h high
