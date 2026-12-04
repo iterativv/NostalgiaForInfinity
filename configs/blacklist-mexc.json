@@ -198,6 +198,25 @@
       // Pump-and-dump (iterativ, 2026-11-22) — SkyAI, +31.4% on 2026-11-21 on a 51% range and a 26%
       // range the day before; ~$98M/day on the binance perp. Bybit lists it as SKYAI1.
       "(SKYAI|SKYAI1)/.*",
+      // Binance Monitoring Tag + Bybit perp delisting (iterativ, 2026-11-25) — tagged 2026-09-04;
+      // Bybit removes the TOWNSUSDT perp on 2026-11-27. TOWNS -41.8% over thirty days. Perps on
+      // binance, bybit and bitget; spot on binance.
+      "(TOWNS)/.*",
+      // Centrifuge converts CFG into company equity (CP172, one share per token) and ends token
+      // support; Coinbase suspends CFG on 2026-12-18 and paid listings / market making stop after the
+      // subscription period. Perps on binance, bybit and bitget; -36.0% over thirty days.
+      "(CFG)/.*",
+      // Bybit spot delisting (iterativ, 2026-11-28) — Bybit ends KOR/USDT spot and liquidates Alpha
+      // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
+      "(KOR)/.*",
+      // iterativ, 2026-11-29.
+      "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
+      "(XNY)/.*",
+      // Bybit spot delisting on 2026-12-08: Bybit ends GAIBUSDT and MAJORUSDT spot trading and
+      // removes both from Convert. Spot only elsewhere (kucoin, gate, mexc, kraken); no live perp.
+      "(MAJOR)/.*",
+      // NESA (bybit perp), MHA (bitget, kucoin, mexc spot), NES (gate, mexc, okx perps; spot elsewhere).
+      "(MHA|NES|NESA)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
@@ -236,7 +255,7 @@
       // Mem/FUN
       "(AIXBT|ANIME|BANANAS31|BASED|BRETT|BSB|CHILLGUY|CLANKER|ESP|ESPORTS|FLOW|GME|MEME|MUBARAK|NEIRO|ORCL|PIPPIN|RAVE|S|SIREN|US|ZEREBRO)/.*",
       // Low cap (out of CoinGecko top-750)
-      "(ACE|ACH|AGLD|AGT|AKE|ALAB|ALICE|BB|BEL|BLESS|BLUAI|BOBA|BTR|CGNX|COLLECT|DOLO|DOOD|DYM|EDEN|ENSO|EPIC|EVAA|EWY|F|HEI|HFT|HMSTR|INFQ|KAT|LAYER|LIGHT|LRC|MAGIC|MYX|NG|OFC|OL|ONE|OPN|PIXEL|PLAY|PORTAL|PUMPFUN|QQQ|RARE|RECALL|RESOLV|RLS|SAGA|SATS|SHIB1000|SPACE|SPORTFUN|SPY|TLM|TNSR|TON|TWLO|USO|VANRY|WCT|WET|XAI|XCU|YB|YGG|ZKP|AIN|EDGE|SAHARA)/.*",
+      "(ACE|ACH|AGLD|AGT|AKE|ALAB|ALICE|BB|BEL|BLESS|BLUAI|BOBA|BTR|CGNX|COLLECT|DOLO|DOOD|DYM|EDEN|ENSO|EPIC|EVAA|EWY|F|HEI|HFT|HMSTR|INFQ|KAT|LAYER|LIGHT|LRC|MAGIC|MYX|NG|OFC|OL|ONE|OPN|PIXEL|PLAY|PORTAL|PUMPFUN|QQQ|RARE|RECALL|RESOLV|RLS|SAGA|1000SATS|10000SATS|SATS|SHIB1000|SPACE|SPORTFUN|SPY|TLM|TNSR|TON|TWLO|USO|VANRY|WCT|WET|XAI|XCU|YB|YGG|ZKP|AIN|EDGE|SAHARA)/.*",
       // Delisting
       "(MKR|OMNI)/.*",
       // Token collapse (2026-07-21): DEXE staking-contract unlimited-mint exploit, -85% to ~0, supply integrity broken
