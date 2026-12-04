@@ -259,6 +259,8 @@
       "(ANOME|BCUT|CESS|ECHO|ES|EYWA|GAIA|ION|LADYS|NOON|PIGGY|SUNDOG|SUP|U2U|VAYLA|XTER)/.*",
       // KuCoin delisting 2026-11-30 (XMR, KuCoin only; still listed and liquid on other exchanges)
       "(XMR)/.*",
+      // KuCoin spot delisting 2026-12-07 08:00 UTC (names from the notice not already covered)
+      "(AIR|ALEX|ATWO|AZERO|CHO|EAT|IDOS|NEON)/.*",
       // Tokenized stocks (STOCK suffix — universal forward-protection)
       ".*STOCK/.*",
       // Tokenized stocks (direct ticker, no STOCK suffix)
