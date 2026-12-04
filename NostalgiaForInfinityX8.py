@@ -34076,6 +34076,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1h_lt_90) | (aroonu_14_1h_lt_80) | (stochrsi_k_4h_gt_10))
             # 1h up move, 1h uptrend, 4h & 1d still low
             & ((rsi_3_1h_lt_90) | (aroonu_14_1h_lt_80) | (stochrsi_k_4h_gt_50) | (stochrsi_k_1d_gt_50))
+            # 1h up move, 1h uptrend, 1h uptrend
+            & ((rsi_3_1h_lt_90) | (aroonu_14_1h_lt_100) | (roc_9_1h_lt_10))
             # 1h up move, 4h low, 1d low
             & ((rsi_3_1h_lt_90) | (aroonu_14_4h_gt_30) | (stochrsi_k_1d_gt_30))
             # 1h & 4h up move, 4h low
@@ -34174,6 +34176,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1h_lt_70) | (aroonu_14_1d_gt_10) | (stochrsi_k_4h_gt_30))
             # 1h up move, 1d low, 1d oversold
             & ((rsi_3_1h_lt_70) | (aroonu_14_1d_gt_20) | (roc_9_1d_gt_neg_20))
+            # 1h up move, 1d downtrend not confirmed, 4h low
+            & ((rsi_3_1h_lt_70) | (aroond_14_1d_gt_0) | (stochrsi_k_4h_gt_10))
             # 1h up move, 4h low, 4h oversold
             & ((rsi_3_1h_lt_70) | (stochrsi_k_4h_gt_20) | (roc_9_4h_gt_neg_10))
             # 1h up move, 4h low, 4h oversold
