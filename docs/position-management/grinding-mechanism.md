@@ -274,8 +274,11 @@ The applied value must be exactly `all`, `oldest`, or `keep_latest`; invalid app
 | --- | --- |
 | `all` (default) | Check the queue profit threshold plus fees against the weighted average entry price and exit all remaining entries together. |
 | `latest` | Check the same threshold against the newest remaining entry's own fill price and exit only that entry. After settlement the next newest entry is checked the same way. A single remaining entry is handled exactly as in `all`. |
+| `staged` | Use the same weighted-average profit and candle conditions as `all`, but exit only the newest remaining entry. After each fill, recheck the remaining entries' weighted average for the next step. |
 
-`latest` still requires the existing exit-candle conditions, reserve and minimum checks, and spot base-fee handling where applicable. It does not skip a losing newest entry to exit an older profitable one. Like the de-risk setting, it goes inside `nfi_parameters` and requires `nfi_advanced_mode` for overrides. The applied value must be exactly `all` or `latest`; invalid applied values fail at startup.
+`latest` and `staged` still use the existing exit-candle conditions for profit exits, exchange minimums, position reserve and spot base-fee handling where applicable. `latest` does not skip a losing newest entry to exit an older profitable one. The setting goes inside `nfi_parameters` and requires `nfi_advanced_mode`. Invalid values fail at startup.
+
+After a `staged` exit fills, the queue tracks the best observed executable exit price since that fill: the highest for longs and lowest for shorts. An adverse move of `system_v4_grind_exit_staged_pullback` (default `0.005`, or 0.5%, before leverage) requests an exit of only that queue's remaining size, without waiting for another profit signal. The ratio must be strictly between 0 and 1. The queue takes no new entries while staging; a fresh queue must qualify on its own. The trigger does not guarantee an execution price.
 
 For example, this enables one-at-a-time profit exits and oldest-first de-risk on both long and short queues:
 
@@ -291,7 +294,7 @@ For example, this enables one-at-a-time profit exits and oldest-first de-risk on
 
 A short subset that would be clipped by the position reserve is not submitted, so its entry IDs are not marked closed for unsold quantity. Aggregate mode retains native clipping.
 
-Tag membership is not a claim that an order has fully filled. Actual `Trade` and `Order` balances retain any pending physical quantity; managed partial-exit recovery retries the actual remainder first with the same tag, without requiring the trigger again. No new tag family or persisted per-entry ledger is used. Older stored systems and legacy grind routes are unchanged.
+Tag membership is not a claim that an order has fully filled. Actual `Trade` and `Order` balances retain any pending physical quantity; managed partial-exit recovery retries the actual remainder first with the same tag, without requiring the trigger again. Staged orders record the affected entry IDs in `grind_N_exit_staged` and `grind_N_exit_pullback` tags. Only settled quantities reduce the staged inventory; the trail state survives restarts via trade custom data. Older stored systems and legacy grind routes are unchanged.
 
 The system also implements order safety checks to prevent over-leveraging and ensure compliance with exchange requirements. These checks validate that each order meets minimum stake requirements and does not exceed maximum position size limits. The strategy also considers exchange-specific limitations, such as the number of candles available per API call, to ensure reliable data access.
 

@@ -11,6 +11,8 @@ from pandas import DataFrame, Series
 from functools import reduce
 from freqtrade.persistence import Trade, Order
 from datetime import datetime, timedelta
+from math import isclose, nextafter, inf
+from freqtrade.util import FtPrecise
 import time
 from typing import Optional
 import warnings
@@ -737,6 +739,7 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_entry_before_derisk_distance = 0.02  # unleveraged price move from the grind average
   system_v4_grind_derisk_mode = "all"
   system_v4_grind_exit_mode = "all"
+  system_v4_grind_exit_staged_pullback = 0.005  # unleveraged retracement from the best observed exit rate
 
   # Bad-trade exits. Enable for new v4 trades without changing older open trades.
   system_v4_bad_trade_exit_enable = True
@@ -1299,8 +1302,15 @@ class NostalgiaForInfinityX8(IStrategy):
     ):
       raise ValueError("system_v4_grind_derisk_mode must be all, oldest, or keep_latest.")
 
-    if not isinstance(self.system_v4_grind_exit_mode, str) or self.system_v4_grind_exit_mode not in ("all", "latest"):
-      raise ValueError("system_v4_grind_exit_mode must be all or latest.")
+    if not isinstance(self.system_v4_grind_exit_mode, str) or self.system_v4_grind_exit_mode not in (
+      "all",
+      "latest",
+      "staged",
+    ):
+      raise ValueError("system_v4_grind_exit_mode must be all, latest, or staged.")
+    pullback = self.system_v4_grind_exit_staged_pullback
+    if type(pullback) not in (int, float) or not 0.0 < pullback < 1.0:
+      raise ValueError("system_v4_grind_exit_staged_pullback must be a ratio between 0 and 1.")
 
     if self.target_profit_cache is None:
       bot_name = ""
@@ -2768,7 +2778,7 @@ class NostalgiaForInfinityX8(IStrategy):
       order_mode = order_tag.split(" ", 1)
       order_tags = []
       if len(order_mode) > 0:
-        order_mode = order_mode[0]
+        order_mode = self._v4_grind_exit_base_tag(order_mode[0])
       order_tags = order_tag.split(" ")
       if len(order_tags) > 1:
         order_tags = order_tags[1:]
@@ -47803,7 +47813,7 @@ class NostalgiaForInfinityX8(IStrategy):
     partial_exit = filled_exits[-1] if filled_exits else None
     if partial_exit is not None and partial_exit.safe_remaining > 0.0:
       partial_exit_tag = partial_exit.ft_order_tag or ""
-      if partial_exit_tag.partition(" ")[0] in (
+      if self._v4_grind_exit_base_tag(partial_exit_tag.partition(" ")[0]) in (
         "derisk_level_1",
         "derisk_level_2",
         "derisk_level_3",
@@ -48068,6 +48078,8 @@ class NostalgiaForInfinityX8(IStrategy):
     rebuy_distance_ratio = 0.0
     rebuy_exit_order = None
     rebuy_exit_distance_ratio = 0.0
+    staged_balances = self._v4_staged_grind_balances(filled_entries, filled_exits)
+
     # ID-tagged exits retire named entries; unattributed/global exits still close older cohorts.
     for order in reversed(filled_orders):
       if (order.ft_order_side == "buy") and (order is not filled_orders[0]):
@@ -48075,14 +48087,17 @@ class NostalgiaForInfinityX8(IStrategy):
         if has_order_tags:
           if order.ft_order_tag is not None:
             order_tag = order.ft_order_tag
+        grind_open_amount = staged_balances.get(order.id, order.safe_filled)
+        if not grind_open_amount:
+          continue
         if (
           not grind_1_is_exit_boundary
           and order_tag == "grind_1_entry"
           and str(order.id) not in grind_1_exited_entry_ids
         ):
           grind_1_sub_grind_count += 1
-          grind_1_total_amount += order.safe_filled
-          grind_1_total_cost += order.safe_filled * order.safe_price
+          grind_1_total_amount += grind_open_amount
+          grind_1_total_cost += grind_open_amount * order.safe_price
           grind_1_orders.append(order)
           if not grind_1_found:
             grind_1_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -48093,8 +48108,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_2_exited_entry_ids
         ):
           grind_2_sub_grind_count += 1
-          grind_2_total_amount += order.safe_filled
-          grind_2_total_cost += order.safe_filled * order.safe_price
+          grind_2_total_amount += grind_open_amount
+          grind_2_total_cost += grind_open_amount * order.safe_price
           grind_2_orders.append(order)
           if not grind_2_found:
             grind_2_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -48105,8 +48120,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_3_exited_entry_ids
         ):
           grind_3_sub_grind_count += 1
-          grind_3_total_amount += order.safe_filled
-          grind_3_total_cost += order.safe_filled * order.safe_price
+          grind_3_total_amount += grind_open_amount
+          grind_3_total_cost += grind_open_amount * order.safe_price
           grind_3_orders.append(order)
           if not grind_3_found:
             grind_3_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -48117,8 +48132,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_4_exited_entry_ids
         ):
           grind_4_sub_grind_count += 1
-          grind_4_total_amount += order.safe_filled
-          grind_4_total_cost += order.safe_filled * order.safe_price
+          grind_4_total_amount += grind_open_amount
+          grind_4_total_cost += grind_open_amount * order.safe_price
           grind_4_orders.append(order)
           if not grind_4_found:
             grind_4_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -48129,8 +48144,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_5_exited_entry_ids
         ):
           grind_5_sub_grind_count += 1
-          grind_5_total_amount += order.safe_filled
-          grind_5_total_cost += order.safe_filled * order.safe_price
+          grind_5_total_amount += grind_open_amount
+          grind_5_total_cost += grind_open_amount * order.safe_price
           grind_5_orders.append(order)
           if not grind_5_found:
             grind_5_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -48155,9 +48170,11 @@ class NostalgiaForInfinityX8(IStrategy):
             rebuy_found = True
       elif order.ft_order_side == "sell":
         order_tag = ""
+        exit_tag = ""
         if has_order_tags:
           if order.ft_order_tag is not None:
-            order_tag = order.ft_order_tag.partition(" ")[0]
+            exit_tag = order.ft_order_tag.partition(" ")[0]
+            order_tag = self._v4_grind_exit_base_tag(exit_tag)
         if order_tag == "derisk_level_1":
           if not is_derisk_1_found:
             is_derisk_1_found = True
@@ -48182,6 +48199,8 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_1_is_exit_found:
             grind_1_is_exit_found = True
             grind_1_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           exited_entry_ids = (order.ft_order_tag or "").split()[1:]
           if exited_entry_ids and all(
             entry_id.isascii() and entry_id.isdecimal() and not entry_id.startswith("0")
@@ -48194,6 +48213,8 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_2_is_exit_found:
             grind_2_is_exit_found = True
             grind_2_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           exited_entry_ids = (order.ft_order_tag or "").split()[1:]
           if exited_entry_ids and all(
             entry_id.isascii() and entry_id.isdecimal() and not entry_id.startswith("0")
@@ -48206,6 +48227,8 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_3_is_exit_found:
             grind_3_is_exit_found = True
             grind_3_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           exited_entry_ids = (order.ft_order_tag or "").split()[1:]
           if exited_entry_ids and all(
             entry_id.isascii() and entry_id.isdecimal() and not entry_id.startswith("0")
@@ -48218,6 +48241,8 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_4_is_exit_found:
             grind_4_is_exit_found = True
             grind_4_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           exited_entry_ids = (order.ft_order_tag or "").split()[1:]
           if exited_entry_ids and all(
             entry_id.isascii() and entry_id.isdecimal() and not entry_id.startswith("0")
@@ -48230,6 +48255,8 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_5_is_exit_found:
             grind_5_is_exit_found = True
             grind_5_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           exited_entry_ids = (order.ft_order_tag or "").split()[1:]
           if exited_entry_ids and all(
             entry_id.isascii() and entry_id.isdecimal() and not entry_id.startswith("0")
@@ -48380,6 +48407,22 @@ class NostalgiaForInfinityX8(IStrategy):
       trade.set_custom_data(key="grind_5_cluster_max_profit_stake", value=grind_5_current_grind_profit_stake)
     if grind_5_current_grind_profit_rate > grind_5_cluster_max_profit_rate:
       trade.set_custom_data(key="grind_5_cluster_max_profit_rate", value=grind_5_current_grind_profit_rate)
+
+    staged_mode = has_order_tags and self.system_v4_grind_exit_mode == "staged"
+    staged_active, staged_triggered, staged_reduction = set(), set(), None
+    if staged_mode:
+      staged_active, staged_triggered, staged_reduction = self._v4_staged_grind_pullbacks(
+        trade,
+        (exit_rate, min_stake),
+        (
+          (grind_1_exit_order, grind_1_orders),
+          (grind_2_exit_order, grind_2_orders),
+          (grind_3_exit_order, grind_3_orders),
+          (grind_4_exit_order, grind_4_orders),
+          (grind_5_exit_order, grind_5_orders),
+        ),
+        staged_balances,
+      )
 
     is_long_extra_checks_entry = (
       (
@@ -48684,12 +48727,18 @@ class NostalgiaForInfinityX8(IStrategy):
         )
         return -ft_sell_amount, "derisk_level_4"
 
+    if staged_reduction is not None:
+      _, tag = staged_reduction
+      log.info("Grinding pullback exit (%s) [%s] [%s] | Rate: %s", tag, current_time, trade_pair, exit_rate)
+      return staged_reduction
+
     # Grinding 1
 
     if (
       (self.system_v4_grind_1_enable)
       # and is_derisk_1_found
       and is_long_extra_checks_entry
+      and 1 not in staged_active
       and (grind_1_sub_grind_count < grind_1_max_sub_grinds)
       and (grind_1_sub_grind_count == 0 or (grind_1_distance_ratio < grind_1_sub_thresholds[grind_1_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -48738,12 +48787,15 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_1_exit_profit_rate = grind_1_current_grind_profit_rate
     if self.system_v4_grind_exit_mode == "latest" and grind_1_sub_grind_count > 1:
       grind_1_exit_orders = grind_1_orders[:1]
-      grind_1_exit_amount = grind_1_orders[0].safe_filled
+      latest = grind_1_orders[0]
+      grind_1_exit_amount = staged_balances.get(latest.id, latest.safe_filled)
       grind_1_exit_open_rate = grind_1_orders[0].safe_price
       grind_1_exit_profit_stake = grind_1_exit_amount * (exit_rate * (1 - trade_fee_close) - grind_1_exit_open_rate)
       grind_1_exit_profit_rate = (exit_rate - grind_1_exit_open_rate) / grind_1_exit_open_rate
-    if grind_1_sub_grind_count > 0 and not (
-      grind_1_exit_profit_rate < (grind_1_profit_threshold + fee_open_rate + fee_close_rate)
+    if (
+      grind_1_sub_grind_count > 0
+      and 1 not in staged_triggered
+      and not (grind_1_exit_profit_rate < (grind_1_profit_threshold + fee_open_rate + fee_close_rate))
     ):
       load_candles()
       ft_exit_amount, tag = self.long_grind_exit_v4(
@@ -48757,7 +48809,9 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_stake,
         profit_ratio,
         "grind_1_exit",
-        "grind_1_exit",
+        "grind_1_exit_staged"
+        if staged_mode and (grind_1_sub_grind_count > 1 or 1 in staged_active)
+        else "grind_1_exit",
         fee_open_rate,
         fee_close_rate,
         grind_1_cluster_max_profit_stake,
@@ -48768,6 +48822,7 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_1_profit_threshold,
         grind_1_exit_orders,
         trade,
+        staged_balances,
       )
       if ft_exit_amount is not None and tag is not None:
         return ft_exit_amount, tag
@@ -48787,12 +48842,13 @@ class NostalgiaForInfinityX8(IStrategy):
       grind_amount = grind_1_total_amount
       if self.system_v4_grind_derisk_mode == "oldest":
         grind_orders = grind_1_orders[-1:]
-        grind_amount = grind_orders[0].safe_filled
+        oldest = grind_orders[0]
+        grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
       elif self.system_v4_grind_derisk_mode == "keep_latest" and len(grind_1_orders) > 1:
         grind_orders = grind_1_orders[1:]
-        grind_amount = sum(order.safe_filled for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in grind_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in grind_orders):
-        grind_amount = sum(order.safe_amount_after_fee for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
@@ -48838,6 +48894,7 @@ class NostalgiaForInfinityX8(IStrategy):
       (self.system_v4_grind_2_enable)
       # and is_derisk_1_found
       and is_long_extra_checks_entry
+      and 2 not in staged_active
       and (grind_2_sub_grind_count < grind_2_max_sub_grinds)
       and (grind_2_sub_grind_count == 0 or (grind_2_distance_ratio < grind_2_sub_thresholds[grind_2_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -48886,12 +48943,15 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_2_exit_profit_rate = grind_2_current_grind_profit_rate
     if self.system_v4_grind_exit_mode == "latest" and grind_2_sub_grind_count > 1:
       grind_2_exit_orders = grind_2_orders[:1]
-      grind_2_exit_amount = grind_2_orders[0].safe_filled
+      latest = grind_2_orders[0]
+      grind_2_exit_amount = staged_balances.get(latest.id, latest.safe_filled)
       grind_2_exit_open_rate = grind_2_orders[0].safe_price
       grind_2_exit_profit_stake = grind_2_exit_amount * (exit_rate * (1 - trade_fee_close) - grind_2_exit_open_rate)
       grind_2_exit_profit_rate = (exit_rate - grind_2_exit_open_rate) / grind_2_exit_open_rate
-    if grind_2_sub_grind_count > 0 and not (
-      grind_2_exit_profit_rate < (grind_2_profit_threshold + fee_open_rate + fee_close_rate)
+    if (
+      grind_2_sub_grind_count > 0
+      and 2 not in staged_triggered
+      and not (grind_2_exit_profit_rate < (grind_2_profit_threshold + fee_open_rate + fee_close_rate))
     ):
       load_candles()
       ft_exit_amount, tag = self.long_grind_exit_v4(
@@ -48905,7 +48965,9 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_stake,
         profit_ratio,
         "grind_2_exit",
-        "grind_2_exit",
+        "grind_2_exit_staged"
+        if staged_mode and (grind_2_sub_grind_count > 1 or 2 in staged_active)
+        else "grind_2_exit",
         fee_open_rate,
         fee_close_rate,
         grind_2_cluster_max_profit_stake,
@@ -48916,6 +48978,7 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_2_profit_threshold,
         grind_2_exit_orders,
         trade,
+        staged_balances,
       )
       if ft_exit_amount is not None and tag is not None:
         return ft_exit_amount, tag
@@ -48935,12 +48998,13 @@ class NostalgiaForInfinityX8(IStrategy):
       grind_amount = grind_2_total_amount
       if self.system_v4_grind_derisk_mode == "oldest":
         grind_orders = grind_2_orders[-1:]
-        grind_amount = grind_orders[0].safe_filled
+        oldest = grind_orders[0]
+        grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
       elif self.system_v4_grind_derisk_mode == "keep_latest" and len(grind_2_orders) > 1:
         grind_orders = grind_2_orders[1:]
-        grind_amount = sum(order.safe_filled for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in grind_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in grind_orders):
-        grind_amount = sum(order.safe_amount_after_fee for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
@@ -48986,6 +49050,7 @@ class NostalgiaForInfinityX8(IStrategy):
       (self.system_v4_grind_3_enable)
       # and is_derisk_1_found
       and is_long_extra_checks_entry
+      and 3 not in staged_active
       and (grind_3_sub_grind_count < grind_3_max_sub_grinds)
       and (grind_3_sub_grind_count == 0 or (grind_3_distance_ratio < grind_3_sub_thresholds[grind_3_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -49034,12 +49099,15 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_3_exit_profit_rate = grind_3_current_grind_profit_rate
     if self.system_v4_grind_exit_mode == "latest" and grind_3_sub_grind_count > 1:
       grind_3_exit_orders = grind_3_orders[:1]
-      grind_3_exit_amount = grind_3_orders[0].safe_filled
+      latest = grind_3_orders[0]
+      grind_3_exit_amount = staged_balances.get(latest.id, latest.safe_filled)
       grind_3_exit_open_rate = grind_3_orders[0].safe_price
       grind_3_exit_profit_stake = grind_3_exit_amount * (exit_rate * (1 - trade_fee_close) - grind_3_exit_open_rate)
       grind_3_exit_profit_rate = (exit_rate - grind_3_exit_open_rate) / grind_3_exit_open_rate
-    if grind_3_sub_grind_count > 0 and not (
-      grind_3_exit_profit_rate < (grind_3_profit_threshold + fee_open_rate + fee_close_rate)
+    if (
+      grind_3_sub_grind_count > 0
+      and 3 not in staged_triggered
+      and not (grind_3_exit_profit_rate < (grind_3_profit_threshold + fee_open_rate + fee_close_rate))
     ):
       load_candles()
       ft_exit_amount, tag = self.long_grind_exit_v4(
@@ -49053,7 +49121,9 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_stake,
         profit_ratio,
         "grind_3_exit",
-        "grind_3_exit",
+        "grind_3_exit_staged"
+        if staged_mode and (grind_3_sub_grind_count > 1 or 3 in staged_active)
+        else "grind_3_exit",
         fee_open_rate,
         fee_close_rate,
         grind_3_cluster_max_profit_stake,
@@ -49064,6 +49134,7 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_3_profit_threshold,
         grind_3_exit_orders,
         trade,
+        staged_balances,
       )
       if ft_exit_amount is not None and tag is not None:
         return ft_exit_amount, tag
@@ -49083,12 +49154,13 @@ class NostalgiaForInfinityX8(IStrategy):
       grind_amount = grind_3_total_amount
       if self.system_v4_grind_derisk_mode == "oldest":
         grind_orders = grind_3_orders[-1:]
-        grind_amount = grind_orders[0].safe_filled
+        oldest = grind_orders[0]
+        grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
       elif self.system_v4_grind_derisk_mode == "keep_latest" and len(grind_3_orders) > 1:
         grind_orders = grind_3_orders[1:]
-        grind_amount = sum(order.safe_filled for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in grind_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in grind_orders):
-        grind_amount = sum(order.safe_amount_after_fee for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
@@ -49135,6 +49207,7 @@ class NostalgiaForInfinityX8(IStrategy):
       # and is_derisk_1_found
       # and is_long_grind_entry
       and is_long_extra_checks_entry
+      and 4 not in staged_active
       and (grind_4_sub_grind_count < grind_4_max_sub_grinds)
       and (grind_4_sub_grind_count == 0 or (grind_4_distance_ratio < grind_4_sub_thresholds[grind_4_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -49184,12 +49257,15 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_4_exit_profit_rate = grind_4_current_grind_profit_rate
     if self.system_v4_grind_exit_mode == "latest" and grind_4_sub_grind_count > 1:
       grind_4_exit_orders = grind_4_orders[:1]
-      grind_4_exit_amount = grind_4_orders[0].safe_filled
+      latest = grind_4_orders[0]
+      grind_4_exit_amount = staged_balances.get(latest.id, latest.safe_filled)
       grind_4_exit_open_rate = grind_4_orders[0].safe_price
       grind_4_exit_profit_stake = grind_4_exit_amount * (exit_rate * (1 - trade_fee_close) - grind_4_exit_open_rate)
       grind_4_exit_profit_rate = (exit_rate - grind_4_exit_open_rate) / grind_4_exit_open_rate
-    if grind_4_sub_grind_count > 0 and not (
-      grind_4_exit_profit_rate < (grind_4_profit_threshold + fee_open_rate + fee_close_rate)
+    if (
+      grind_4_sub_grind_count > 0
+      and 4 not in staged_triggered
+      and not (grind_4_exit_profit_rate < (grind_4_profit_threshold + fee_open_rate + fee_close_rate))
     ):
       load_candles()
       ft_exit_amount, tag = self.long_grind_exit_v4(
@@ -49203,7 +49279,9 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_stake,
         profit_ratio,
         "grind_4_exit",
-        "grind_4_exit",
+        "grind_4_exit_staged"
+        if staged_mode and (grind_4_sub_grind_count > 1 or 4 in staged_active)
+        else "grind_4_exit",
         fee_open_rate,
         fee_close_rate,
         grind_4_cluster_max_profit_stake,
@@ -49214,6 +49292,7 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_4_profit_threshold,
         grind_4_exit_orders,
         trade,
+        staged_balances,
       )
       if ft_exit_amount is not None and tag is not None:
         return ft_exit_amount, tag
@@ -49233,12 +49312,13 @@ class NostalgiaForInfinityX8(IStrategy):
       grind_amount = grind_4_total_amount
       if self.system_v4_grind_derisk_mode == "oldest":
         grind_orders = grind_4_orders[-1:]
-        grind_amount = grind_orders[0].safe_filled
+        oldest = grind_orders[0]
+        grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
       elif self.system_v4_grind_derisk_mode == "keep_latest" and len(grind_4_orders) > 1:
         grind_orders = grind_4_orders[1:]
-        grind_amount = sum(order.safe_filled for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in grind_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in grind_orders):
-        grind_amount = sum(order.safe_amount_after_fee for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
@@ -49285,6 +49365,7 @@ class NostalgiaForInfinityX8(IStrategy):
       # and is_derisk_1_found
       # and is_long_grind_entry
       and is_long_extra_checks_entry
+      and 5 not in staged_active
       and (grind_5_sub_grind_count < grind_5_max_sub_grinds)
       and (grind_5_sub_grind_count == 0 or (grind_5_distance_ratio < grind_5_sub_thresholds[grind_5_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -49336,12 +49417,15 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_5_exit_profit_rate = grind_5_current_grind_profit_rate
     if self.system_v4_grind_exit_mode == "latest" and grind_5_sub_grind_count > 1:
       grind_5_exit_orders = grind_5_orders[:1]
-      grind_5_exit_amount = grind_5_orders[0].safe_filled
+      latest = grind_5_orders[0]
+      grind_5_exit_amount = staged_balances.get(latest.id, latest.safe_filled)
       grind_5_exit_open_rate = grind_5_orders[0].safe_price
       grind_5_exit_profit_stake = grind_5_exit_amount * (exit_rate * (1 - trade_fee_close) - grind_5_exit_open_rate)
       grind_5_exit_profit_rate = (exit_rate - grind_5_exit_open_rate) / grind_5_exit_open_rate
-    if grind_5_sub_grind_count > 0 and not (
-      grind_5_exit_profit_rate < (grind_5_profit_threshold + fee_open_rate + fee_close_rate)
+    if (
+      grind_5_sub_grind_count > 0
+      and 5 not in staged_triggered
+      and not (grind_5_exit_profit_rate < (grind_5_profit_threshold + fee_open_rate + fee_close_rate))
     ):
       load_candles()
       ft_exit_amount, tag = self.long_grind_exit_v4(
@@ -49355,7 +49439,9 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_stake,
         profit_ratio,
         "grind_5_exit",
-        "grind_5_exit",
+        "grind_5_exit_staged"
+        if staged_mode and (grind_5_sub_grind_count > 1 or 5 in staged_active)
+        else "grind_5_exit",
         fee_open_rate,
         fee_close_rate,
         grind_5_cluster_max_profit_stake,
@@ -49366,6 +49452,7 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_5_profit_threshold,
         grind_5_exit_orders,
         trade,
+        staged_balances,
       )
       if ft_exit_amount is not None and tag is not None:
         return ft_exit_amount, tag
@@ -49385,12 +49472,13 @@ class NostalgiaForInfinityX8(IStrategy):
       grind_amount = grind_5_total_amount
       if self.system_v4_grind_derisk_mode == "oldest":
         grind_orders = grind_5_orders[-1:]
-        grind_amount = grind_orders[0].safe_filled
+        oldest = grind_orders[0]
+        grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
       elif self.system_v4_grind_derisk_mode == "keep_latest" and len(grind_5_orders) > 1:
         grind_orders = grind_5_orders[1:]
-        grind_amount = sum(order.safe_filled for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in grind_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in grind_orders):
-        grind_amount = sum(order.safe_amount_after_fee for order in grind_orders)
+        grind_amount = sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
@@ -50398,6 +50486,98 @@ class NostalgiaForInfinityX8(IStrategy):
     ):
       return True
 
+  @staticmethod
+  def _v4_grind_exit_base_tag(tag: str) -> str:
+    return tag.removesuffix("_staged").removesuffix("_pullback") if tag.startswith("grind_") else tag
+
+  @staticmethod
+  def _v4_staged_grind_balances(filled_entries: list[Order], filled_exits: list[Order]) -> dict[int, float]:
+    """Apply only executed exit quantities to the tagged entries, newest first."""
+    balances: dict[int, float] = {}
+    by_id = None
+    for order in filled_exits:
+      tag, _, ids = (order.ft_order_tag or "").partition(" ")
+      if not tag.startswith("grind_") or not tag.endswith(("_exit_staged", "_exit_pullback")):
+        continue
+      if by_id is None:
+        by_id = {str(entry.id): entry for entry in filled_entries}
+      quantity = order.safe_filled
+      for entry_id in ids.split():
+        entry = by_id.get(entry_id)
+        if entry is None:
+          continue
+        remaining = balances.get(entry.id, entry.safe_amount_after_fee)
+        if remaining <= quantity or isclose(remaining, quantity, rel_tol=1e-12):
+          balances[entry.id] = 0.0
+          quantity = max(0.0, quantity - remaining)
+        else:
+          balances[entry.id] = remaining - quantity
+          break
+    return balances
+
+  @staticmethod
+  def _v4_staged_exit_stake(trade: Trade, min_stake: float, rate: float, amount: float) -> float | None:
+    """Translate a complete selected quantity to Freqtrade's negative adjustment stake."""
+    stake = amount * rate / trade.leverage
+    remaining = (trade.amount - amount) * rate / trade.leverage
+    if stake <= min_stake or remaining < min_stake * 1.55:
+      return None
+    # The engine inverts the stake ratio before rounding down to contract precision.
+    fraction = FtPrecise(amount) * FtPrecise(trade.stake_amount) / FtPrecise(trade.amount)
+    return -nextafter(float(fraction), inf)
+
+  def _v4_staged_grind_pullbacks(
+    self,
+    trade: Trade,
+    pricing: tuple[float, float],
+    queues: tuple[tuple[Order | None, list[Order]], ...],
+    balances: dict[int, float],
+  ) -> tuple[set[int], set[int], tuple[float, str] | None]:
+    """Observe every staged queue and prioritize a triggered remainder over new grind actions."""
+    rate, min_stake = pricing
+    active: set[int] = set()
+    triggered: set[int] = set()
+    reduction = None
+    for level, (last_exit, orders) in enumerate(queues, 1):
+      # A fresh entry after the last exit starts a new queue, not the old trail.
+      if not orders or last_exit is None or orders[0].id > last_exit.id:
+        continue
+      tag = (last_exit.ft_order_tag or "").partition(" ")[0]
+      staged_tag = f"grind_{level}_exit_staged"
+      pullback_tag = f"grind_{level}_exit_pullback"
+      if tag not in (staged_tag, pullback_tag):
+        continue
+      active.add(level)
+      key = f"grind_{level}_staged_trail"
+      state = trade.get_custom_data(key)
+      if state is None or state["exit_id"] != last_exit.id:
+        state = {"exit_id": last_exit.id, "best": last_exit.safe_price, "triggered": tag == pullback_tag}
+        previous_state = None
+      else:
+        previous_state = state.copy()
+      if not state["triggered"]:
+        best = min(state["best"], rate) if trade.is_short else max(state["best"], rate)
+        state["best"] = best
+        factor = (
+          1 + self.system_v4_grind_exit_staged_pullback
+          if trade.is_short
+          else 1 - self.system_v4_grind_exit_staged_pullback
+        )
+        boundary = best * factor
+        state["triggered"] = isclose(rate, boundary, rel_tol=1e-12) or (
+          rate > boundary if trade.is_short else rate < boundary
+        )
+      if state != previous_state:
+        trade.set_custom_data(key, state)
+      if state["triggered"]:
+        triggered.add(level)
+        if reduction is None:
+          amount = sum(balances.get(order.id, order.safe_amount_after_fee) for order in orders)
+          stake = self._v4_staged_exit_stake(trade, min_stake, rate, amount)
+          if stake is not None:
+            reduction = (stake, " ".join((pullback_tag, *(str(order.id) for order in orders))))
+    return active, triggered, reduction
+
   def long_grind_exit_v4(
     self,
     last_candle: Series,
@@ -50421,6 +50601,7 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_exit_profit_threshold: float,
     grind_open_orders,
     trade: Trade,
+    staged_balances: dict[int, float],
   ) -> tuple:
     # Already guarded.
     # if grind_profit_rate < (grind_exit_profit_threshold + fee_open_rate + fee_close_rate):
@@ -50475,12 +50656,29 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_leverage = trade.leverage
       trade_amount = trade.amount
       trade_stake_amount = trade.stake_amount
+      is_staged = tag.endswith("_staged")
+      if is_staged:
+        newest = grind_open_orders[0]
+        grind_open_orders = [newest]
+        grind_total_amount = staged_balances.get(newest.id, newest.safe_amount_after_fee)
+        grind_profit_stake = grind_total_amount * (exit_rate * (1 - trade.fee_close) - newest.safe_price)
+        staged_adjustment = self._v4_staged_exit_stake(trade, min_stake, exit_rate, grind_total_amount)
+        if staged_adjustment is None:
+          return None, None
+
       exit_amount = grind_total_amount * exit_rate / trade_leverage
-      if not self.is_futures_mode and any(order.safe_fee_base for order in grind_open_orders):
-        exit_amount = sum(order.safe_amount_after_fee for order in grind_open_orders) * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-        exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      if not is_staged and not self.is_futures_mode and any(order.safe_fee_base for order in grind_open_orders):
+        exit_amount = (
+          sum(staged_balances.get(order.id, order.safe_amount_after_fee) for order in grind_open_orders)
+          * exit_rate
+          / trade_leverage
+        )
+      if is_staged:
+        ft_exit_amount = -staged_adjustment
+      else:
+        if (current_stake_amount / trade_leverage) - exit_amount < min_stake * 1.55:
+          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
+        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
       if exit_amount > min_stake:
         self.dp.send_msg(
           self.notification_msg(
@@ -62399,7 +62597,7 @@ class NostalgiaForInfinityX8(IStrategy):
     partial_exit = filled_exits[-1] if filled_exits else None
     if partial_exit is not None and partial_exit.safe_remaining > 0.0:
       partial_exit_tag = partial_exit.ft_order_tag or ""
-      if partial_exit_tag.partition(" ")[0] in (
+      if self._v4_grind_exit_base_tag(partial_exit_tag.partition(" ")[0]) in (
         "derisk_level_1",
         "derisk_level_2",
         "derisk_level_3",
@@ -62656,6 +62854,8 @@ class NostalgiaForInfinityX8(IStrategy):
       exited_entry_ids.update(entry_ids)
       return True
 
+    staged_balances = self._v4_staged_grind_balances(filled_entries, filled_exits)
+
     # An attributed exit retires only its entry IDs; None marks a historical cohort boundary.
     for order in reversed(filled_orders):
       if (order.ft_order_side == "sell") and (order is not filled_orders[0]):
@@ -62663,14 +62863,17 @@ class NostalgiaForInfinityX8(IStrategy):
         if has_order_tags:
           if order.ft_order_tag is not None:
             order_tag = order.ft_order_tag
+        grind_open_amount = staged_balances.get(order.id, order.safe_filled)
+        if not grind_open_amount:
+          continue
         if (
           grind_1_exited_entry_ids is not None
           and order_tag == "grind_1_entry"
           and str(order.id) not in grind_1_exited_entry_ids
         ):
           grind_1_sub_grind_count += 1
-          grind_1_total_amount += order.safe_filled
-          grind_1_total_cost += order.safe_filled * order.safe_price
+          grind_1_total_amount += grind_open_amount
+          grind_1_total_cost += grind_open_amount * order.safe_price
           grind_1_orders.append(order)
           if not grind_1_found:
             grind_1_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -62681,8 +62884,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_2_exited_entry_ids
         ):
           grind_2_sub_grind_count += 1
-          grind_2_total_amount += order.safe_filled
-          grind_2_total_cost += order.safe_filled * order.safe_price
+          grind_2_total_amount += grind_open_amount
+          grind_2_total_cost += grind_open_amount * order.safe_price
           grind_2_orders.append(order)
           if not grind_2_found:
             grind_2_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -62693,8 +62896,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_3_exited_entry_ids
         ):
           grind_3_sub_grind_count += 1
-          grind_3_total_amount += order.safe_filled
-          grind_3_total_cost += order.safe_filled * order.safe_price
+          grind_3_total_amount += grind_open_amount
+          grind_3_total_cost += grind_open_amount * order.safe_price
           grind_3_orders.append(order)
           if not grind_3_found:
             grind_3_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -62705,8 +62908,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_4_exited_entry_ids
         ):
           grind_4_sub_grind_count += 1
-          grind_4_total_amount += order.safe_filled
-          grind_4_total_cost += order.safe_filled * order.safe_price
+          grind_4_total_amount += grind_open_amount
+          grind_4_total_cost += grind_open_amount * order.safe_price
           grind_4_orders.append(order)
           if not grind_4_found:
             grind_4_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -62717,8 +62920,8 @@ class NostalgiaForInfinityX8(IStrategy):
           and str(order.id) not in grind_5_exited_entry_ids
         ):
           grind_5_sub_grind_count += 1
-          grind_5_total_amount += order.safe_filled
-          grind_5_total_cost += order.safe_filled * order.safe_price
+          grind_5_total_amount += grind_open_amount
+          grind_5_total_cost += grind_open_amount * order.safe_price
           grind_5_orders.append(order)
           if not grind_5_found:
             grind_5_distance_ratio = (exit_rate - order.safe_price) / order.safe_price
@@ -62734,9 +62937,11 @@ class NostalgiaForInfinityX8(IStrategy):
             rebuy_found = True
       elif order.ft_order_side == "buy":
         order_tag = ""
+        exit_tag = ""
         if has_order_tags:
           if order.ft_order_tag is not None:
-            order_tag = order.ft_order_tag.partition(" ")[0]
+            exit_tag = order.ft_order_tag.partition(" ")[0]
+            order_tag = self._v4_grind_exit_base_tag(exit_tag)
         if order_tag == "derisk_level_1":
           if not is_derisk_1_found:
             is_derisk_1_found = True
@@ -62756,30 +62961,40 @@ class NostalgiaForInfinityX8(IStrategy):
           if not grind_1_is_exit_found:
             grind_1_is_exit_found = True
             grind_1_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           if grind_1_exited_entry_ids is not None and not retire_grind_entries(order, grind_1_exited_entry_ids):
             grind_1_exited_entry_ids = None
         elif order_tag in ("grind_2_exit", "grind_2_derisk"):
           if not grind_2_is_exit_found:
             grind_2_is_exit_found = True
             grind_2_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           if grind_2_exited_entry_ids is not None and not retire_grind_entries(order, grind_2_exited_entry_ids):
             grind_2_exited_entry_ids = None
         elif order_tag in ("grind_3_exit", "grind_3_derisk"):
           if not grind_3_is_exit_found:
             grind_3_is_exit_found = True
             grind_3_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           if grind_3_exited_entry_ids is not None and not retire_grind_entries(order, grind_3_exited_entry_ids):
             grind_3_exited_entry_ids = None
         elif order_tag in ("grind_4_exit", "grind_4_derisk"):
           if not grind_4_is_exit_found:
             grind_4_is_exit_found = True
             grind_4_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           if grind_4_exited_entry_ids is not None and not retire_grind_entries(order, grind_4_exited_entry_ids):
             grind_4_exited_entry_ids = None
         elif order_tag in ("grind_5_exit", "grind_5_derisk"):
           if not grind_5_is_exit_found:
             grind_5_is_exit_found = True
             grind_5_exit_order = order
+          if order_tag != exit_tag:
+            continue  # The staged fill ledger already accounted for the executed quantity.
           if grind_5_exited_entry_ids is not None and not retire_grind_entries(order, grind_5_exited_entry_ids):
             grind_5_exited_entry_ids = None
         elif not rebuy_is_exit_found and order_tag in ["rebuy_exit", "rebuy_derisk"]:
@@ -62908,6 +63123,22 @@ class NostalgiaForInfinityX8(IStrategy):
       trade.set_custom_data(key="grind_5_cluster_max_profit_stake", value=grind_5_current_grind_profit_stake)
     if grind_5_current_grind_profit_rate < grind_5_cluster_max_profit_rate:
       trade.set_custom_data(key="grind_5_cluster_max_profit_rate", value=grind_5_current_grind_profit_rate)
+
+    staged_mode = has_order_tags and self.system_v4_grind_exit_mode == "staged"
+    staged_active, staged_triggered, staged_reduction = set(), set(), None
+    if staged_mode:
+      staged_active, staged_triggered, staged_reduction = self._v4_staged_grind_pullbacks(
+        trade,
+        (exit_rate, min_stake),
+        (
+          (grind_1_exit_order, grind_1_orders),
+          (grind_2_exit_order, grind_2_orders),
+          (grind_3_exit_order, grind_3_orders),
+          (grind_4_exit_order, grind_4_orders),
+          (grind_5_exit_order, grind_5_orders),
+        ),
+        staged_balances,
+      )
 
     is_short_extra_checks_entry = (
       (
@@ -63184,6 +63415,7 @@ class NostalgiaForInfinityX8(IStrategy):
     short_grind_derisk_mode = self.system_v4_grind_derisk_mode if has_order_tags else "all"
 
     def short_grind_profit_exit(
+      level: int,
       tag: str,
       grind_orders: list[Order],
       grind_amount: float,
@@ -63200,13 +63432,15 @@ class NostalgiaForInfinityX8(IStrategy):
       if -grind_profit_rate < (profit_threshold + fee_open_rate + fee_close_rate):
         return None, None
       if latest_order is not None:
-        grind_amount = latest_order.safe_filled
+        grind_amount = staged_balances.get(latest_order.id, latest_order.safe_filled)
         exit_stake = grind_amount * exit_rate / trade_leverage
         # Clipping a selected entry would retire its ID while leaving part of it open.
         if (current_stake_amount / trade_leverage) - exit_stake < min_stake * 1.55:
           return None, None
         grind_orders = [latest_order]
         grind_profit_stake = grind_amount * (latest_order.safe_price - exit_rate * (1 - trade_fee_close))
+      if staged_mode and (len(grind_orders) > 1 or level in staged_active):
+        tag += "_staged"
       load_candles()
       return self.short_grind_exit_v4(
         last_candle,
@@ -63230,6 +63464,7 @@ class NostalgiaForInfinityX8(IStrategy):
         profit_threshold,
         grind_orders,
         trade,
+        staged_balances,
       )
 
     def short_grind_derisk_reduction(
@@ -63239,10 +63474,11 @@ class NostalgiaForInfinityX8(IStrategy):
       if len(grind_orders) > 1:
         if short_grind_derisk_mode == "oldest":
           selected_orders = grind_orders[-1:]
-          grind_amount = selected_orders[0].safe_filled
+          oldest = selected_orders[0]
+          grind_amount = staged_balances.get(oldest.id, oldest.safe_filled)
         elif short_grind_derisk_mode == "keep_latest":
           selected_orders = grind_orders[1:]
-          grind_amount = sum(order.safe_filled for order in selected_orders)
+          grind_amount = sum(staged_balances.get(order.id, order.safe_filled) for order in selected_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         # Keep native aggregate clipping, but never tag a subset that cannot be ordered in full.
@@ -63251,12 +63487,18 @@ class NostalgiaForInfinityX8(IStrategy):
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
       return selected_orders, grind_amount, sell_amount
 
+    if staged_reduction is not None:
+      _, tag = staged_reduction
+      log.info("Grinding pullback exit (%s) [%s] [%s] | Rate: %s", tag, current_time, trade_pair, exit_rate)
+      return staged_reduction
+
     # Grinding 1
 
     if (
       (self.system_v4_grind_1_enable)
       # and is_derisk_1_found
       and is_short_extra_checks_entry
+      and 1 not in staged_active
       and (grind_1_sub_grind_count < grind_1_max_sub_grinds)
       and (grind_1_sub_grind_count == 0 or (-grind_1_distance_ratio < grind_1_sub_thresholds[grind_1_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -63299,8 +63541,9 @@ class NostalgiaForInfinityX8(IStrategy):
         else:
           return buy_amount
 
-    if grind_1_sub_grind_count > 0:
+    if grind_1_sub_grind_count > 0 and 1 not in staged_triggered:
       ft_exit_amount, tag = short_grind_profit_exit(
+        1,
         "grind_1_exit",
         grind_1_orders,
         grind_1_total_amount,
@@ -63367,6 +63610,7 @@ class NostalgiaForInfinityX8(IStrategy):
       (self.system_v4_grind_2_enable)
       # and is_derisk_1_found
       and is_short_extra_checks_entry
+      and 2 not in staged_active
       and (grind_2_sub_grind_count < grind_2_max_sub_grinds)
       and (grind_2_sub_grind_count == 0 or (-grind_2_distance_ratio < grind_2_sub_thresholds[grind_2_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -63409,8 +63653,9 @@ class NostalgiaForInfinityX8(IStrategy):
         else:
           return buy_amount
 
-    if grind_2_sub_grind_count > 0:
+    if grind_2_sub_grind_count > 0 and 2 not in staged_triggered:
       ft_exit_amount, tag = short_grind_profit_exit(
+        2,
         "grind_2_exit",
         grind_2_orders,
         grind_2_total_amount,
@@ -63477,6 +63722,7 @@ class NostalgiaForInfinityX8(IStrategy):
       (self.system_v4_grind_3_enable)
       # and is_derisk_1_found
       and is_short_extra_checks_entry
+      and 3 not in staged_active
       and (grind_3_sub_grind_count < grind_3_max_sub_grinds)
       and (grind_3_sub_grind_count == 0 or (-grind_3_distance_ratio < grind_3_sub_thresholds[grind_3_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -63519,8 +63765,9 @@ class NostalgiaForInfinityX8(IStrategy):
         else:
           return buy_amount
 
-    if grind_3_sub_grind_count > 0:
+    if grind_3_sub_grind_count > 0 and 3 not in staged_triggered:
       ft_exit_amount, tag = short_grind_profit_exit(
+        3,
         "grind_3_exit",
         grind_3_orders,
         grind_3_total_amount,
@@ -63588,6 +63835,7 @@ class NostalgiaForInfinityX8(IStrategy):
       # and is_derisk_1_found
       # and is_short_grind_entry
       and is_short_extra_checks_entry
+      and 4 not in staged_active
       and (grind_4_sub_grind_count < grind_4_max_sub_grinds)
       and (grind_4_sub_grind_count == 0 or (-grind_4_distance_ratio < grind_4_sub_thresholds[grind_4_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -63631,8 +63879,9 @@ class NostalgiaForInfinityX8(IStrategy):
         else:
           return buy_amount
 
-    if grind_4_sub_grind_count > 0:
+    if grind_4_sub_grind_count > 0 and 4 not in staged_triggered:
       ft_exit_amount, tag = short_grind_profit_exit(
+        4,
         "grind_4_exit",
         grind_4_orders,
         grind_4_total_amount,
@@ -63700,6 +63949,7 @@ class NostalgiaForInfinityX8(IStrategy):
       # and is_derisk_1_found
       # and is_short_grind_entry
       and is_short_extra_checks_entry
+      and 5 not in staged_active
       and (grind_5_sub_grind_count < grind_5_max_sub_grinds)
       and (grind_5_sub_grind_count == 0 or (-grind_5_distance_ratio < grind_5_sub_thresholds[grind_5_sub_grind_count]))
       and is_not_trade_max_stake_v4
@@ -63745,8 +63995,9 @@ class NostalgiaForInfinityX8(IStrategy):
         else:
           return buy_amount
 
-    if grind_5_sub_grind_count > 0:
+    if grind_5_sub_grind_count > 0 and 5 not in staged_triggered:
       ft_exit_amount, tag = short_grind_profit_exit(
+        5,
         "grind_5_exit",
         grind_5_orders,
         grind_5_total_amount,
@@ -64614,6 +64865,7 @@ class NostalgiaForInfinityX8(IStrategy):
     grind_exit_profit_threshold: float,
     grind_open_orders,
     trade: Trade,
+    staged_balances: dict[int, float],
   ) -> tuple:
     # Normalize so profit is always positive when the short is profitable.
     profit = -grind_profit_rate
@@ -64674,10 +64926,23 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_leverage = trade.leverage
       trade_amount = trade.amount
       trade_stake_amount = trade.stake_amount
+      is_staged = tag.endswith("_staged")
+      if is_staged:
+        newest = grind_open_orders[0]
+        grind_open_orders = [newest]
+        grind_total_amount = staged_balances.get(newest.id, newest.safe_amount_after_fee)
+        grind_profit_stake = grind_total_amount * (newest.safe_price - exit_rate * (1 - trade.fee_close))
+        staged_adjustment = self._v4_staged_exit_stake(trade, min_stake, exit_rate, grind_total_amount)
+        if staged_adjustment is None:
+          return None, None
+
       exit_amount = grind_total_amount * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-        exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      if is_staged:
+        ft_exit_amount = -staged_adjustment
+      else:
+        if (current_stake_amount / trade_leverage) - exit_amount < min_stake * 1.55:
+          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
+        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
       if exit_amount > min_stake:
         self.dp.send_msg(
           self.notification_msg(
