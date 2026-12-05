@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.0.382"
+    return "v18.0.383"
 
   stoploss = -0.99
 
@@ -34162,6 +34162,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1h_lt_80) | (aroonu_14_1h_lt_100) | (aroonu_14_1d_lt_100) | (aroonu_14_4h_gt_50))
             # 1h up move, 1h uptrend, 4h low
             & ((rsi_3_1h_lt_80) | (aroonu_14_1h_lt_100) | (stochrsi_k_4h_gt_30))
+            # 1h up move, 1h high & uptrend
+            & ((rsi_3_1h_lt_80) | (aroonu_14_1h_lt_100) | (roc_9_1h_lt_10))
             # 1h up move, 4h & 1d low
             & ((rsi_3_1h_lt_80) | (aroonu_14_4h_gt_0) | (aroonu_14_1d_gt_30))
             # 1h & 4h up move, 15m uptrend, 4h still low
