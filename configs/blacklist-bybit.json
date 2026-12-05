@@ -200,8 +200,16 @@
       // holdings; KOR -99.6% over thirty days. Spot on bybit, bitget, gate, kucoin and kraken, perp on mexc.
       "(KOR)/.*",
       // iterativ, 2026-11-29.
-      "(COAI|DATAIP|PRL|TAG|ZEST)/.*",
+      "(1000TAG|COAI|DATAIP|LAPTOP|PRL|TAG|ZEST)/.*",
       "(XNY)/.*",
+      // Bybit spot delisting on 2026-12-08: Bybit ends GAIBUSDT and MAJORUSDT spot trading and
+      // removes both from Convert. Spot only elsewhere (kucoin, gate, mexc, kraken); no live perp.
+      "(GAIB|MAJOR)/.*",
+      // NESA (bybit perp), MHA (bitget, kucoin, mexc spot), NES (gate, mexc, okx perps; spot elsewhere).
+      "(MHA|NES|NESA)/.*",
+      // Maverick Protocol (MAV): suspected exploit on 2026-12-04 on Ethereum and BNB Chain.
+      // Perps on binance, bybit and bitget.
+      "(MAV)/.*",
       // MEXC ST (iterativ, 2026-11-25) — ST 2026-11-25, delisting 2026-12-02. Already listed in the
       // other nine files; this closes the gap where Bybit still lists a WAVES perp.
       "(WAVES)/.*",
@@ -242,7 +250,7 @@
       // Mem/FUN
       "(AIXBT|ANIME|BANANAS31|BASED|BRETT|BSB|CHILLGUY|CLANKER|ESP|ESPORTS|FLOW|GME|MEME|MUBARAK|NEIRO|ORCL|PIPPIN|RAVE|S|SIREN|US|ZEREBRO)/.*",
       // Low cap (out of CoinGecko top-750)
-      "(ACE|ACH|AGLD|AGT|AKE|ALAB|ALICE|BB|BEL|BLESS|BLUAI|BOBA|BTR|CGNX|COLLECT|DOLO|DOOD|DYM|EDEN|ENSO|EPIC|EVAA|EWY|F|HEI|HFT|HMSTR|INFQ|KAT|LAYER|LIGHT|LRC|MAGIC|MYX|NG|OFC|OL|ONE|OPN|PIXEL|PLAY|PORTAL|PUMPFUN|QQQ|RARE|RECALL|RESOLV|RLS|SAGA|SATS|SHIB1000|SPACE|SPORTFUN|SPY|TLM|TNSR|TON|TWLO|USO|VANRY|WCT|WET|XAI|XCU|YB|YGG|ZKP|AIN|EDGE|SAHARA|UB)/.*",
+      "(ACE|ACH|AGLD|AGT|AKE|ALAB|ALICE|BB|BEL|BLESS|BLUAI|BOBA|BTR|CGNX|COLLECT|DOLO|DOOD|DYM|EDEN|ENSO|EPIC|EVAA|EWY|F|HEI|HFT|HMSTR|INFQ|KAT|LAYER|LIGHT|LRC|MAGIC|MYX|NG|OFC|OL|ONE|OPN|PIXEL|PLAY|PORTAL|PUMPFUN|QQQ|RARE|RECALL|RESOLV|RLS|SAGA|1000SATS|10000SATS|SATS|SHIB1000|SPACE|SPORTFUN|SPY|TLM|TNSR|TON|TWLO|USO|VANRY|WCT|WET|XAI|XCU|YB|YGG|ZKP|AIN|EDGE|SAHARA|UB)/.*",
       // Delisting
       "(MKR|OMNI)/.*",
       // Token collapse (2026-07-21): DEXE staking-contract unlimited-mint exploit, -85% to ~0, supply integrity broken

@@ -419,3 +419,25 @@ def test_stake_abandon_normalizes_smaller_rebuy_entry(
   reason = custom_exit(profit_case, rate)
 
   assert reason == (f"exit_abandon_stake ( {trade.enter_tag})" if reaches_limit else None)
+
+
+@pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])
+@pytest.mark.parametrize("ema_age", [1, 29, 30, None])
+def test_structure_break_waits_for_ema_min_age(profit_case, ema_age_col, ema_age):
+  strategy, trade = profit_case
+  rate = losing_history(trade)
+  candle = {"EMA_50_1d": 150.0 if trade.is_short else 50.0, "EMA_200_1d": 100.0}
+  if ema_age is not None:
+    candle["EMA_50_AGE_1d"] = 300
+    candle["EMA_200_AGE_1d"] = 300
+    candle[ema_age_col] = ema_age
+  strategy.dp._set_cached_df(
+    trade.pair, strategy.timeframe, pd.DataFrame([candle, candle]), strategy.config["candle_type_def"]
+  )
+
+  result = custom_exit(profit_case, rate)
+
+  if ema_age is not None and ema_age < strategy.bad_trade_controller_structure_break_ema_min_age_days:
+    assert result is None or not result.startswith("exit_bad_trade_broken")
+  else:
+    assert result == f"exit_bad_trade_broken_30pct ( {trade.enter_tag})"
