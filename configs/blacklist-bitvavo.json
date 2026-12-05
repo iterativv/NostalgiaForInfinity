@@ -207,6 +207,9 @@
       "(GAIB|MAJOR)/.*",
       // NESA (bybit perp), MHA (bitget, kucoin, mexc spot), NES (gate, mexc, okx perps; spot elsewhere).
       "(MHA|NES|NESA)/.*",
+      // Maverick Protocol (MAV): suspected exploit on 2026-12-04 on Ethereum and BNB Chain.
+      // Perps on binance, bybit and bitget.
+      "(MAV)/.*",
       // MEXC ST (iterativ, 2026-11-25) — ST 2026-11-25, delisting 2026-12-02. Already listed in the
       // other nine files; this closes the gap where Bybit still lists a WAVES perp.
       "(WAVES)/.*",

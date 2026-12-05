@@ -207,6 +207,9 @@
       "(GAIB|MAJOR)/.*",
       // NESA (bybit perp), MHA (bitget, kucoin, mexc spot), NES (gate, mexc, okx perps; spot elsewhere).
       "(MHA|NES|NESA)/.*",
+      // Maverick Protocol (MAV): suspected exploit on 2026-12-04 on Ethereum and BNB Chain.
+      // Perps on binance, bybit and bitget.
+      "(MAV)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
       // Bitget blacklist (iterativ, 2026-11-18).
       "(MSFT|MSTR|NVDA)/.*",
