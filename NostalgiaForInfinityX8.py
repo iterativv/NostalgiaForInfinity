@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.0.391"
+    return "v18.1.0"
 
   stoploss = -0.99
 
@@ -735,8 +735,8 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_entry_before_derisk_enable = True
   system_v4_grind_entry_before_derisk_max_stake = 1.0  # ratio of first entry
   system_v4_grind_entry_before_derisk_distance = 0.02  # unleveraged price move from the grind average
-  system_v4_grind_derisk_mode = "all"
-  system_v4_grind_exit_mode = "all"
+  system_v4_grind_derisk_mode = "oldest"  # "all", "oldest", "keep_latest"
+  system_v4_grind_exit_mode = "all"  # "all", "latest"
 
   # Bad-trade exits. Enable for new v4 trades without changing older open trades.
   system_v4_bad_trade_exit_enable = True
@@ -819,52 +819,52 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_grind_1_profit_threshold_spot = 0.025
   system_v4_grind_1_profit_threshold_futures = 0.025
   system_v4_grind_1_use_derisk = True
-  system_v4_grind_1_derisk_spot = -0.22
-  system_v4_grind_1_derisk_futures = -0.22
+  system_v4_grind_1_derisk_spot = -0.30
+  system_v4_grind_1_derisk_futures = -0.30
 
   system_v4_grind_2_enable = True
-  system_v4_grind_2_stakes_spot = [0.10, 0.12, 0.14, 0.16, 0.18]
+  system_v4_grind_2_stakes_spot = [0.10, 0.10, 0.10, 0.10, 0.10]
   system_v4_grind_2_thresholds_spot = [-0.06, -0.07, -0.08, -0.09, -0.10]
-  system_v4_grind_2_stakes_futures = [0.10, 0.12, 0.14, 0.16, 0.18]
+  system_v4_grind_2_stakes_futures = [0.10, 0.10, 0.10, 0.10, 0.10]
   system_v4_grind_2_thresholds_futures = [-0.06, -0.07, -0.08, -0.09, -0.10]
   system_v4_grind_2_profit_threshold_spot = 0.035
   system_v4_grind_2_profit_threshold_futures = 0.035
   system_v4_grind_2_use_derisk = True
-  system_v4_grind_2_derisk_spot = -0.22
-  system_v4_grind_2_derisk_futures = -0.22
+  system_v4_grind_2_derisk_spot = -0.30
+  system_v4_grind_2_derisk_futures = -0.30
 
   system_v4_grind_3_enable = True
-  system_v4_grind_3_stakes_spot = [0.10, 0.12, 0.14, 0.16, 0.18]
+  system_v4_grind_3_stakes_spot = [0.10, 0.10, 0.10, 0.10, 0.10]
   system_v4_grind_3_thresholds_spot = [-0.06, -0.07, -0.08, -0.09, -0.10]
-  system_v4_grind_3_stakes_futures = [0.10, 0.12, 0.14, 0.16, 0.18]
+  system_v4_grind_3_stakes_futures = [0.10, 0.10, 0.10, 0.10, 0.10]
   system_v4_grind_3_thresholds_futures = [-0.06, -0.07, -0.08, -0.09, -0.10]
   system_v4_grind_3_profit_threshold_spot = 0.04
   system_v4_grind_3_profit_threshold_futures = 0.04
   system_v4_grind_3_use_derisk = True
-  system_v4_grind_3_derisk_spot = -0.22
-  system_v4_grind_3_derisk_futures = -0.22
+  system_v4_grind_3_derisk_spot = -0.30
+  system_v4_grind_3_derisk_futures = -0.30
 
   system_v4_grind_4_enable = True
-  system_v4_grind_4_stakes_spot = [0.05, 0.06, 0.07, 0.08, 0.09]
+  system_v4_grind_4_stakes_spot = [0.05, 0.05, 0.05, 0.05, 0.05]
   system_v4_grind_4_thresholds_spot = [-0.06, -0.07, -0.08, -0.09, -0.10]
-  system_v4_grind_4_stakes_futures = [0.05, 0.06, 0.07, 0.08, 0.09]
+  system_v4_grind_4_stakes_futures = [0.05, 0.05, 0.05, 0.05, 0.05]
   system_v4_grind_4_thresholds_futures = [-0.06, -0.07, -0.08, -0.09, -0.10]
   system_v4_grind_4_profit_threshold_spot = 0.05
   system_v4_grind_4_profit_threshold_futures = 0.05
   system_v4_grind_4_use_derisk = True
-  system_v4_grind_4_derisk_spot = -0.22
-  system_v4_grind_4_derisk_futures = -0.22
+  system_v4_grind_4_derisk_spot = -0.30
+  system_v4_grind_4_derisk_futures = -0.30
 
   system_v4_grind_5_enable = True
-  system_v4_grind_5_stakes_spot = [0.05, 0.06, 0.07, 0.08, 0.09]
+  system_v4_grind_5_stakes_spot = [0.05, 0.05, 0.05, 0.05, 0.05]
   system_v4_grind_5_thresholds_spot = [-0.06, -0.07, -0.08, -0.09, -0.10]
-  system_v4_grind_5_stakes_futures = [0.05, 0.06, 0.07, 0.08, 0.09]
+  system_v4_grind_5_stakes_futures = [0.05, 0.05, 0.05, 0.05, 0.05]
   system_v4_grind_5_thresholds_futures = [-0.06, -0.07, -0.08, -0.09, -0.10]
   system_v4_grind_5_profit_threshold_spot = 0.06
   system_v4_grind_5_profit_threshold_futures = 0.06
   system_v4_grind_5_use_derisk = True
-  system_v4_grind_5_derisk_spot = -0.22
-  system_v4_grind_5_derisk_futures = -0.22
+  system_v4_grind_5_derisk_spot = -0.30
+  system_v4_grind_5_derisk_futures = -0.30
   system_v4_grind_5_liquidation_rescue_enable = True
   system_v4_grind_5_liquidation_rescue_threshold = 0.05
   system_v4_grind_5_liquidation_rescue_max_stake = 0.50
