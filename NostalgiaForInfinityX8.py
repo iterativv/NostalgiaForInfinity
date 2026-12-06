@@ -2666,6 +2666,7 @@ class NostalgiaForInfinityX8(IStrategy):
           stake = proposed_stake * item
           if (min_stake is None) or (stake > min_stake):
             return stake
+        return scaled_stake(grind_mode_stake_multipliers[-1])
       # Btc mode
       elif all(c in long_btc_mode_tags for c in enter_tags):
         return proposed_stake * grind_mode_stake_multipliers[0]
@@ -2694,6 +2695,7 @@ class NostalgiaForInfinityX8(IStrategy):
           stake = proposed_stake * item
           if (min_stake is None) or (stake > min_stake):
             return stake
+        return scaled_stake(grind_mode_stake_multipliers[-1])
       # Rapid mode
       if system_name_is_v3 and (
         all(c in short_rapid_mode_tags for c in enter_tags)
