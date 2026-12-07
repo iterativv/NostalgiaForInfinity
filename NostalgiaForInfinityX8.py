@@ -33765,6 +33765,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1d_gt_25) | (stochrsi_k_15m_gt_10) | (stochrsi_k_1d_gt_20))
             # 1d down move, 15m & 1d low
             & ((rsi_3_1d_gt_30) | (stochrsi_k_15m_gt_10) | (stochrsi_k_1d_gt_10))
+            # 1d down move, 4h & 1d low, 1d oversold
+            & ((rsi_3_1d_gt_30) | (stochrsi_k_4h_gt_20) | (stochrsi_k_1d_gt_30) | (roc_9_1d_gt_neg_10))
             # 1d down move, 1h high, 1d low
             & ((rsi_3_1d_gt_30) | (stochrsi_k_1h_lt_70) | (stochrsi_k_1d_gt_20))
             # 1d down move, 1d low, 1d downtrend
