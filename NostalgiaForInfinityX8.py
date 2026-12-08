@@ -923,6 +923,10 @@ class NostalgiaForInfinityX8(IStrategy):
   grind_mode_first_entry_profit_threshold_futures = 0.018
   grind_mode_first_entry_stop_threshold_spot = -0.20
   grind_mode_first_entry_stop_threshold_futures = -0.20
+  # Whole-trade stop for grind mode on system v4 trades, as a loss ratio of the first entry stake.
+  grind_mode_stop_enable = False
+  grind_mode_stop_loss_ratio_spot = 0.80
+  grind_mode_stop_loss_ratio_futures = 2.40
   grind_mode_max_slots = 1
   grind_mode_coins = [
     "AAVE",
@@ -1229,6 +1233,9 @@ class NostalgiaForInfinityX8(IStrategy):
       "stake_abandon_enable",
       "stake_abandon_loss_ratio_spot",
       "stake_abandon_loss_ratio_futures",
+      "grind_mode_stop_enable",
+      "grind_mode_stop_loss_ratio_spot",
+      "grind_mode_stop_loss_ratio_futures",
       "bad_trade_controller_stale_min_age_days",
       "bad_trade_controller_stale_max_daily_range_pct",
       "bad_trade_controller_stale_min_adverse_move_pct",
@@ -2060,7 +2067,14 @@ class NostalgiaForInfinityX8(IStrategy):
     )
 
     system_version = trade.get_custom_data(key="system_version")
-    if self.stake_abandon_enable and self.derisk_enable and profit_stake < 0.0:
+    grind_mode_tags = self.short_grind_mode_tags if trade_is_short else long_grind_mode_tags
+    if (
+      self.stake_abandon_enable
+      and self.derisk_enable
+      and profit_stake < 0.0
+      and system_version == self.system_v4_name
+      and not all(tag in grind_mode_tags for tag in enter_tags)
+    ):
       # Convert the first-entry notional ratio to a margin ratio in futures.
       if self.is_futures_mode:
         stake_loss_ratio = -profit_init_ratio * trade.leverage
@@ -2073,12 +2087,7 @@ class NostalgiaForInfinityX8(IStrategy):
       rebuy_grind_tags = self.short_rebuy_grind_mode_tags if trade_is_short else long_rebuy_grind_mode_tags
       if any(tag in rebuy_tags for tag in enter_tags) and all(tag in rebuy_grind_tags for tag in enter_tags):
         # Rebuy starts with a fraction of a normal stake; use the same stake basis as grind.
-        if system_version == self.system_v4_name:
-          stake_loss_ratio *= self.system_v4_rebuy_mode_stake_multiplier
-        elif system_version in (self.system_v3_name, self.system_v3_1_name, self.system_v3_2_name):
-          stake_loss_ratio *= self.system_v3_rebuy_mode_stake_multiplier
-        else:
-          stake_loss_ratio *= self.rebuy_mode_stake_multiplier
+        stake_loss_ratio *= self.system_v4_rebuy_mode_stake_multiplier
 
       if stake_loss_ratio >= stake_loss_limit:
         return f"exit_abandon_stake ( {enter_tag})"
@@ -41738,6 +41747,21 @@ class NostalgiaForInfinityX8(IStrategy):
     current_time: "datetime",
     enter_tags,
   ) -> tuple:
+    if (
+      self.grind_mode_stop_enable
+      and profit_stake < 0.0
+      and trade.get_custom_data(key="system_version") == self.system_v4_name
+    ):
+      # Grind mode starts with a fraction of a normal stake, so measure the loss against that first entry.
+      if self.is_futures_mode:
+        stop_loss_ratio = -profit_init_ratio * trade.leverage
+        stop_loss_limit = self.grind_mode_stop_loss_ratio_futures
+      else:
+        stop_loss_ratio = -profit_init_ratio
+        stop_loss_limit = self.grind_mode_stop_loss_ratio_spot
+      if stop_loss_ratio >= stop_loss_limit:
+        return True, f"exit_{self.long_grind_mode_name}_stoploss"
+
     if profit_init_ratio > 0.25:
       return True, f"exit_{self.long_grind_mode_name}_g"
 
