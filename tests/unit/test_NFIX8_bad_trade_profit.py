@@ -408,17 +408,71 @@ def test_stake_abandon_normalizes_smaller_rebuy_entry(
   trade.enter_tag = "561" if trade.is_short else "61 120"
   fill(trade, True, 10.0, 96.0)
   fill(trade, True, 40.0, 96.0)
-  # Price moves are on either side of the normalized loss limit. Both sides exceed
+  # Price moves are on either side of the normalized v4 loss limit. Both sides exceed
   # the unadjusted first-entry stake limit.
   if strategy.is_futures_mode:
-    adverse_move = (19.0 if reaches_limit else 18.0) if system is None else (26.0 if reaches_limit else 25.0)
+    adverse_move = 26.0 if reaches_limit else 25.0
   else:
-    adverse_move = (20.0 if reaches_limit else 19.0) if system is None else (27.0 if reaches_limit else 26.0)
+    adverse_move = 27.0 if reaches_limit else 26.0
   rate = 96.0 + adverse_move if trade.is_short else 96.0 - adverse_move
 
   reason = custom_exit(profit_case, rate)
 
-  assert reason == (f"exit_abandon_stake ( {trade.enter_tag})" if reaches_limit else None)
+  # Stake abandon only applies to system v4 trades; older stored systems keep their own exits.
+  abandons = reaches_limit and system == "system_v4"
+  assert reason == (f"exit_abandon_stake ( {trade.enter_tag})" if abandons else None)
+
+
+@pytest.mark.parametrize("grind_mode", [True, False], ids=["grind_mode", "normal_mode"])
+def test_stake_abandon_skips_grind_mode_trades(
+  profit_case: tuple[NostalgiaForInfinityX8, Trade], grind_mode: bool
+) -> None:
+  strategy, trade = profit_case
+  strategy.stake_abandon_enable = True
+  strategy.system_v4_bad_trade_exit_enable = False
+  if grind_mode:
+    trade.enter_tag = "620" if trade.is_short else "120"
+  fill(trade, True, 10.0, 100.0)
+  # Half of the first entry is lost: 0.5 spot and 1.5 futures, both past the default limits.
+  rate = 150.0 if trade.is_short else 50.0
+
+  reason = custom_exit(profit_case, rate)
+
+  assert reason == (None if grind_mode else f"exit_abandon_stake ( {trade.enter_tag})")
+
+
+@pytest.mark.parametrize("scenario", ["default_off", "below_limit", "at_limit", "not_v4"])
+def test_grind_mode_stop_uses_whole_trade_loss_and_first_entry_stake(
+  profit_case: tuple[NostalgiaForInfinityX8, Trade], tmp_path, scenario: str
+) -> None:
+  fixture_strategy, trade = profit_case
+  if trade.is_short:
+    pytest.skip("The grind mode stop is in long_exit_grind; short grind mode has no exit route.")
+  parameters = {"system_v4_bad_trade_exit_enable": False}
+  if scenario != "default_off":
+    parameters["grind_mode_stop_enable"] = True
+  strategy = NostalgiaForInfinityX8(
+    fixture_strategy.config
+    | {
+      "user_data_dir": tmp_path,
+      "trading_mode": trade.trading_mode.value,
+      "nfi_parameters": parameters,
+    }
+  )
+  strategy.dp = fixture_strategy.dp
+  strategy.long_exit_quick = fixture_strategy.long_exit_quick
+  trade.enter_tag = "120"
+  if scenario == "not_v4":
+    trade.set_custom_data("system_version", "system_v3_2")
+  fill(trade, True, 10.0, 100.0)
+  fill(trade, True, 40.0, 100.0)
+  # At 84 the whole trade has lost 800 on a 1000 first entry: 0.8 spot and 2.4 futures (3x).
+  rate = 84.5 if scenario == "below_limit" else 84.0
+
+  reason = custom_exit((strategy, trade), rate)
+
+  stops = scenario == "at_limit"
+  assert reason == ("exit_long_grind_stoploss ( 120)" if stops else None)
 
 
 @pytest.mark.parametrize("ema_age_col", ["EMA_50_AGE_1d", "EMA_200_AGE_1d"])
