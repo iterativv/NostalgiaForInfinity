@@ -21278,6 +21278,8 @@ class NostalgiaForInfinityX7(IStrategy):
             & ((rsi_3_1d_gt_35) | (aroonu_14_15m_lt_100) | (stochrsi_k_1d_lt_70))
             # 1d down move, 1d high, 1h high
             & ((rsi_3_1d_gt_35) | (aroonu_14_1d_lt_70) | (stochrsi_k_1h_lt_80))
+            # 1d down move, 1d downtrend, 1d high
+            & ((rsi_3_1d_gt_40) | (cmf_20_1d_gt_neg_0_20) | (aroonu_14_1d_lt_90))
             # 1d down move, 15m high, 1d high
             & ((rsi_3_1d_gt_45) | (aroonu_14_15m_lt_60) | (stochrsi_k_1d_lt_80))
             # 1d down move, 1d downtrend, 1h high
