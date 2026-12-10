@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.1.34"
+    return "v18.1.35"
 
   stoploss = -0.99
 
@@ -1150,7 +1150,7 @@ class NostalgiaForInfinityX8(IStrategy):
     "short_entry_condition_665_enable": False,
     "short_entry_condition_666_enable": False,
     "short_entry_condition_667_enable": False,
-    "short_entry_condition_669_enable": False,
+    "short_entry_condition_669_enable": True,
     "short_entry_condition_670_enable": False,
     "short_entry_condition_671_enable": False,
   }
