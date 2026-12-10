@@ -210,6 +210,8 @@
       // Maverick Protocol (MAV): suspected exploit on 2026-12-04 on Ethereum and BNB Chain.
       // Perps on binance, bybit and bitget.
       "(MAV)/.*",
+      // Bybit USDT perp delist on 2026-12-11 (iterativ: all exchanges).
+      "(CTC|GUN|MAVIA|PUFFER)/.*",
       // MEXC ST (iterativ, 2026-11-25) — ST 2026-11-25, delisting 2026-12-02. Already listed in the
       // other nine files; this closes the gap where Bybit still lists a WAVES perp.
       "(WAVES)/.*",
