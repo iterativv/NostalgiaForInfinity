@@ -214,6 +214,8 @@
       // Maverick Protocol (MAV): suspected exploit on 2026-12-04 on Ethereum and BNB Chain.
       // Perps on binance, bybit and bitget.
       "(MAV)/.*",
+      // Bybit USDT perp delist on 2026-12-11 (iterativ: all exchanges).
+      "(CTC|GUN|MAVIA|PUFFER)/.*",
       // Bitget spot delisting on 2026-12-11 (KOR, NERO, DMC); KOR and DMC were already in.
       "(NERO)/.*",
       // Stock perps not yet listed by name (Bitget isRwa: YES), found against a user's local
