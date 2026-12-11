@@ -4425,7 +4425,7 @@ class NostalgiaForInfinityX8(IStrategy):
     mrb_bull_col = ((close_np > open_np) & (_mrb_body_ratio > 0.9) & (_mrb_body_pct > 0.005)).astype(float)
     mrb_bear_col = ((close_np < open_np) & (_mrb_body_ratio > 0.9) & (_mrb_body_pct > 0.005)).astype(float)
     # =========================================================================
-    # Dump hunter — signal 669 (experimental): mirror of the pump hunter (171)
+    # Dump hunter — signal 669: mirror of the pump hunter (171)
     # =========================================================================
     dh_prev_min_col = np_shift(close_min_48, 1)
     _pb_body = body
@@ -37648,7 +37648,7 @@ class NostalgiaForInfinityX8(IStrategy):
             & (close < ib_mother_l)
           )
 
-        # Condition #669 - Dump hunter (Short, experimental, RAW — crash ignition, mirror of 171).
+        # Condition #669 - Dump hunter (Short, RAW — crash ignition, mirror of 171).
         if short_entry_condition_index == 669:
           # Protections
           short_entry_logic.append(num_empty_288 <= allowed_empty_candles_288)
