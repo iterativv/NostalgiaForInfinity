@@ -4401,7 +4401,7 @@ class NostalgiaForInfinityX8(IStrategy):
     vol_rel_col = np.divide(volume_np, _vol_ma, out=np.full_like(_vol_ma, np.nan), where=_vol_ma > 0)
 
     # =========================================================================
-    # Pump hunter — signal 171 (experimental): rolling 24h return + relative volume + first-fire dedup
+    # Pump hunter — signal 171: rolling 24h return + relative volume + first-fire dedup
     # =========================================================================
     _ph_prev_max = np_shift(close_max_48, 1)
     _ph_cross = ((close_np > _ph_prev_max) & (_eng_pc <= _ph_prev_max)).astype(float)
@@ -4425,7 +4425,7 @@ class NostalgiaForInfinityX8(IStrategy):
     mrb_bull_col = ((close_np > open_np) & (_mrb_body_ratio > 0.9) & (_mrb_body_pct > 0.005)).astype(float)
     mrb_bear_col = ((close_np < open_np) & (_mrb_body_ratio > 0.9) & (_mrb_body_pct > 0.005)).astype(float)
     # =========================================================================
-    # Dump hunter — signal 669 (experimental): mirror of the pump hunter (171)
+    # Dump hunter — signal 669: mirror of the pump hunter (171)
     # =========================================================================
     dh_prev_min_col = np_shift(close_min_48, 1)
     _pb_body = body
@@ -25932,7 +25932,7 @@ class NostalgiaForInfinityX8(IStrategy):
             & (close > np_shift(high_px, 1))
           )
 
-        # Condition #171 - Pump hunter (Long, experimental, RAW — ignition candle rider).
+        # Condition #171 - Pump hunter (Long, RAW — ignition candle rider).
         if long_entry_condition_index == 171:
           # Protections
           long_entry_logic.append(num_empty_288 <= allowed_empty_candles_288)
@@ -37648,7 +37648,7 @@ class NostalgiaForInfinityX8(IStrategy):
             & (close < ib_mother_l)
           )
 
-        # Condition #669 - Dump hunter (Short, experimental, RAW — crash ignition, mirror of 171).
+        # Condition #669 - Dump hunter (Short, RAW — crash ignition, mirror of 171).
         if short_entry_condition_index == 669:
           # Protections
           short_entry_logic.append(num_empty_288 <= allowed_empty_candles_288)
