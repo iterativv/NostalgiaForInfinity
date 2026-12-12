@@ -156,6 +156,8 @@ class NostalgiaForInfinityX8(IStrategy):
     "173",
     "174",
   ]
+  # Long grind first mode tags
+  long_grind_first_mode_tags = ["201"]
 
   long_rebuy_grind_mode_tags = long_rebuy_mode_tags + long_grind_mode_tags
   long_scalp_rebuy_grind_mode_tags = long_scalp_mode_tags + long_rebuy_mode_tags + long_grind_mode_tags
@@ -171,6 +173,7 @@ class NostalgiaForInfinityX8(IStrategy):
     + long_rapid_mode_tags
     + long_top_coins_mode_tags
     + long_scalp_mode_tags
+    + long_grind_first_mode_tags
   )
   long_known_mode_tags = (
     long_normal_mode_tags
@@ -183,6 +186,7 @@ class NostalgiaForInfinityX8(IStrategy):
     + long_btc_mode_tags
     + long_top_coins_mode_tags
     + long_scalp_mode_tags
+    + long_grind_first_mode_tags
   )
 
   long_normal_mode_name = "long_normal"
@@ -195,6 +199,7 @@ class NostalgiaForInfinityX8(IStrategy):
   long_btc_mode_name = "long_btc"
   long_top_coins_mode_name = "long_tc"
   long_scalp_mode_name = "long_scalp"
+  long_grind_first_mode_name = "long_grind_first"
 
   # Shorting
 
@@ -216,6 +221,8 @@ class NostalgiaForInfinityX8(IStrategy):
   short_top_coins_mode_tags = ["641", "642"]
   # Short scalp mode tags
   short_scalp_mode_tags = ["661", "662", "663", "664", "665", "666", "667", "670", "669", "671"]
+  # Short grind first mode tags
+  short_grind_first_mode_tags = ["701"]
 
   short_rebuy_grind_mode_tags = short_rebuy_mode_tags + short_grind_mode_tags
   short_scalp_rebuy_grind_mode_tags = short_scalp_mode_tags + short_rebuy_mode_tags + short_grind_mode_tags
@@ -228,6 +235,7 @@ class NostalgiaForInfinityX8(IStrategy):
     + short_rapid_mode_tags
     + short_top_coins_mode_tags
     + short_scalp_mode_tags
+    + short_grind_first_mode_tags
   )
   short_known_mode_tags = (
     short_normal_mode_tags
@@ -239,6 +247,7 @@ class NostalgiaForInfinityX8(IStrategy):
     + short_grind_mode_tags
     + short_top_coins_mode_tags
     + short_scalp_mode_tags
+    + short_grind_first_mode_tags
   )
   short_exit_known_mode_tags = (
     short_normal_mode_tags
@@ -250,6 +259,7 @@ class NostalgiaForInfinityX8(IStrategy):
     + short_grind_mode_tags
     + short_top_coins_mode_tags
     + short_scalp_mode_tags
+    + short_grind_first_mode_tags
   )
 
   short_normal_mode_name = "short_normal"
@@ -260,6 +270,7 @@ class NostalgiaForInfinityX8(IStrategy):
   short_rapid_mode_name = "short_rapid"
   short_top_coins_mode_name = "short_tc"
   short_scalp_mode_name = "short_scalp"
+  short_grind_first_mode_name = "short_grind_first"
 
   is_futures_mode = False
   futures_mode_leverage = 3.0
@@ -727,10 +738,13 @@ class NostalgiaForInfinityX8(IStrategy):
 
   # System v4
   system_v4_name = "system_v4"
+  system_v4_1_name = "system_v4_1"
   system_name_use = system_v4_name
 
   system_v4_max_stake = 1.0  # ratio of first entry
   system_v4_stake_multiplier = 0.75
+  system_v4_1_stake_multiplier = 0.20
+  system_v4_1_max_slot_fraction = 0.75
   system_v4_grind_only_after_derisk_enable = False  # Require a filled de-risk level 1, 2 or 3 before grind entries.
   system_v4_grind_entry_before_derisk_enable = True
   system_v4_grind_entry_before_derisk_max_stake = 1.0  # ratio of first entry
@@ -784,6 +798,8 @@ class NostalgiaForInfinityX8(IStrategy):
   system_v4_stop_threshold_rapid_futures = 0.35
   system_v4_stop_threshold_scalp_spot = 0.14
   system_v4_stop_threshold_scalp_futures = 0.35
+  system_v4_stop_threshold_grind_first_spot = 0.14
+  system_v4_stop_threshold_grind_first_futures = 0.35
 
   system_v4_derisk_level_1_enable = True
   system_v4_derisk_level_1_spot = [-0.06, -0.12]
@@ -915,6 +931,11 @@ class NostalgiaForInfinityX8(IStrategy):
 
   # Scalp mode
   min_free_slots_scalp_mode = 1
+
+  # Grind First: independent whole-trade stop, measured against the first entry stake.
+  grind_first_mode_stop_enable = False
+  grind_first_mode_stop_loss_ratio_spot = 1.0
+  grind_first_mode_stop_loss_ratio_futures = 3.0
 
   # Grind mode
   grind_mode_stake_multiplier_spot = [0.20, 0.30, 0.40, 0.50, 0.60, 0.70]
@@ -1236,6 +1257,9 @@ class NostalgiaForInfinityX8(IStrategy):
       "grind_mode_stop_enable",
       "grind_mode_stop_loss_ratio_spot",
       "grind_mode_stop_loss_ratio_futures",
+      "grind_first_mode_stop_enable",
+      "grind_first_mode_stop_loss_ratio_spot",
+      "grind_first_mode_stop_loss_ratio_futures",
       "bad_trade_controller_stale_min_age_days",
       "bad_trade_controller_stale_max_daily_range_pct",
       "bad_trade_controller_stale_min_adverse_move_pct",
@@ -1308,6 +1332,20 @@ class NostalgiaForInfinityX8(IStrategy):
 
     if not isinstance(self.system_v4_grind_exit_mode, str) or self.system_v4_grind_exit_mode not in ("all", "latest"):
       raise ValueError("system_v4_grind_exit_mode must be all or latest.")
+
+    if not 0.0 < self.system_v4_1_stake_multiplier <= self.system_v4_1_max_slot_fraction <= 1.0:
+      raise ValueError("Grind First requires 0 < initial stake <= max slot fraction <= 1.")
+
+    if not isinstance(self.grind_first_mode_stop_enable, bool):
+      raise ValueError("grind_first_mode_stop_enable must be a boolean.")
+    for ratio in (
+      self.grind_first_mode_stop_loss_ratio_spot,
+      self.grind_first_mode_stop_loss_ratio_futures,
+      self.system_v4_stop_threshold_grind_first_spot,
+      self.system_v4_stop_threshold_grind_first_futures,
+    ):
+      if not np.isfinite(ratio) or ratio <= 0.0:
+        raise ValueError("Grind First stop ratios must be finite and positive.")
 
     if self.target_profit_cache is None:
       bot_name = ""
@@ -1832,6 +1870,17 @@ class NostalgiaForInfinityX8(IStrategy):
     bound = self.bad_trade_controller_capitulation_add_gate_mfi_14_4h
     return (mfi_14_4h > 100.0 - bound) if is_short else (mfi_14_4h < bound)
 
+  @staticmethod
+  def _grind_first_reduction(trade: Trade, quantity: float, rate: float, min_stake: float) -> float:
+    # There is no separate core. Either retire the named lots in full or keep their IDs open.
+    if abs(trade.amount - quantity) <= trade.amount * 1e-12:
+      return trade.stake_amount
+    remaining = trade.amount - quantity
+    if min(quantity, remaining) * rate / trade.leverage < min_stake:
+      return 0.0
+    # The bot truncates the converted quantity to a contract step. Avoid losing a step to float roundoff.
+    return float(np.nextafter(trade.stake_amount * (quantity / trade.amount), np.inf))
+
   def _grind_entry_before_derisk(
     self,
     is_short: bool,
@@ -1930,6 +1979,31 @@ class NostalgiaForInfinityX8(IStrategy):
     filled_orders, filled_entries, filled_exits = self.filled_order_snapshot(trade)
     return filled_orders, filled_entries, filled_exits, None
 
+  def _grind_first_stop(self, trade: Trade, profit_stake: float, first_entry: Order) -> str | None:
+    if profit_stake >= 0.0 or not (self.grind_first_mode_stop_enable or self.system_v4_stops_enable):
+      return None
+
+    entry_cost = first_entry.safe_filled * first_entry.safe_price
+    if self.grind_first_mode_stop_enable:
+      ratio = (
+        self.grind_first_mode_stop_loss_ratio_futures
+        if self.is_futures_mode
+        else self.grind_first_mode_stop_loss_ratio_spot
+      )
+      if profit_stake <= -(entry_cost * ratio / trade.leverage):
+        return "stoploss"
+
+    # V4 stops use a strict crossing, unlike the inclusive first-stake loss limit.
+    if self.system_v4_stops_enable:
+      threshold = (
+        self.system_v4_stop_threshold_grind_first_futures
+        if self.is_futures_mode
+        else self.system_v4_stop_threshold_grind_first_spot
+      )
+      if profit_stake < -(entry_cost * threshold / trade.leverage):
+        return "stoploss_doom"
+    return None
+
   # Calc Total Profit
   # ---------------------------------------------------------------------------------------------
   def calc_total_profit(
@@ -2001,6 +2075,36 @@ class NostalgiaForInfinityX8(IStrategy):
     multi = min_stake / slice_amount / stakes[0] * trade_leverage
     return [stake * multi for stake in stakes]
 
+  def _v4_grind_stakes(
+    self, queues: tuple, first_cost: float, min_stake: float, leverage: float, is_grind_first: bool
+  ) -> list[list[float]]:
+    if is_grind_first:
+      # Reuse V4's relative weights. The first fill already occupies the first grind_1 step.
+      first_weight = queues[0][0]
+      return [[weight / first_weight for weight in queue] for queue in queues]
+
+    return [
+      self.scale_stakes_for_min_stake(
+        queue, first_cost, min_stake, leverage if index == 0 or self.is_futures_mode else 1.0, leverage
+      )
+      for index, queue in enumerate(queues)
+    ]
+
+  def _grind_first_available_stake(self, trade: Trade, first_cost: float, max_stake: float) -> float:
+    # A falling mark must not free up margin. At 20% first stake the 75% cap is 3.75 times the first fill.
+    cap = first_cost * (self.system_v4_1_max_slot_fraction / self.system_v4_1_stake_multiplier) / trade.leverage
+    # Both margin conversions can round before subtraction. Never round up the wallet/exchange limit.
+    remaining = cap - trade.stake_amount
+    return min(max_stake, float(remaining + 2 * np.spacing(cap))) if remaining > 0.0 else 0.0
+
+  def _entry_mode_tags(self, tags: list[str], is_short: bool) -> tuple[list[str], bool]:
+    """A mixed signal keeps the existing mode, including its stake and exit rules."""
+    grind_first_tags = self.short_grind_first_mode_tags if is_short else self.long_grind_first_mode_tags
+    if len(tags) == 1:
+      return tags, tags[0] in grind_first_tags
+    other_tags = [tag for tag in tags if tag not in grind_first_tags]
+    return other_tags or tags, bool(tags) and not other_tags
+
   # Custom Exit
   # ---------------------------------------------------------------------------------------------
   def custom_exit(
@@ -2052,7 +2156,7 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_enter_tag = trade.enter_tag
       if trade_enter_tag is not None:
         enter_tag = trade_enter_tag
-    enter_tags = enter_tag.split()
+    enter_tags, is_grind_first = self._entry_mode_tags(enter_tag.split(), trade_is_short)
 
     filled_orders, filled_entries, filled_exits = filled_order_snapshot(trade)
 
@@ -2094,7 +2198,7 @@ class NostalgiaForInfinityX8(IStrategy):
 
     bad_trade_exit_enable = (
       self.system_v4_bad_trade_exit_enable
-      if system_version == self.system_v4_name
+      if system_version in (self.system_v4_name, self.system_v4_1_name)
       else self.legacy_system_bad_trade_exit_enable
     )
     if bad_trade_exit_enable and (
@@ -2354,6 +2458,11 @@ class NostalgiaForInfinityX8(IStrategy):
       if sell and (signal_name is not None):
         return f"{signal_name} ( {enter_tag})"
 
+    # Long Grind First mode
+    if not trade_is_short and is_grind_first and system_version == self.system_v4_1_name:
+      sell, signal_name = self.long_exit_grind_first(trade, profit_stake, filled_entries[0])
+      return f"{signal_name} ( {enter_tag})" if sell else None
+
     # Short normal mode
     if any(c in short_normal_mode_tags for c in enter_tags):
       sell, signal_name = short_exit_normal(
@@ -2538,8 +2647,13 @@ class NostalgiaForInfinityX8(IStrategy):
       if sell and (signal_name is not None):
         return f"{signal_name} ( {enter_tag})"
 
+    # Short Grind First mode
+    if trade_is_short and is_grind_first and system_version == self.system_v4_1_name:
+      sell, signal_name = self.short_exit_grind_first(trade, profit_stake, filled_entries[0])
+      return f"{signal_name} ( {enter_tag})" if sell else None
+
     # Trades not opened by X8
-    if not trade_is_short and (not any(c in long_known_mode_tags for c in enter_tags)):
+    if not trade_is_short and (is_grind_first or not any(c in long_known_mode_tags for c in enter_tags)):
       # use normal mode for such trades
       sell, signal_name = long_exit_normal(
         pair,
@@ -2563,7 +2677,7 @@ class NostalgiaForInfinityX8(IStrategy):
         return f"{signal_name} ( {enter_tag})"
 
     # Trades not opened by X8
-    if trade_is_short and (not any(c in short_exit_known_mode_tags for c in enter_tags)):
+    if trade_is_short and (is_grind_first or not any(c in short_exit_known_mode_tags for c in enter_tags)):
       # use normal mode for such trades
       sell, signal_name = short_exit_normal(
         pair,
@@ -2624,13 +2738,17 @@ class NostalgiaForInfinityX8(IStrategy):
     short_rapid_rebuy_grind_mode_tags = self.short_rapid_rebuy_grind_mode_tags
     short_grind_mode_tags = self.short_grind_mode_tags
 
-    enter_tags = (entry_tag or "empty").split()
+    enter_tags, is_grind_first = self._entry_mode_tags((entry_tag or "empty").split(), side == "short")
     is_futures_mode = self.is_futures_mode
+    if is_grind_first:
+      stake = proposed_stake * self.system_v4_1_stake_multiplier
+      return stake if (min_stake or 0.0) <= stake <= max_stake else 0.0
+
     system_name_use = self.system_name_use
     system_name_is_v3 = system_name_use == system_v3_name
     system_name_is_v3_1 = system_name_use == system_v3_1_name
     system_name_is_v3_2 = system_name_use == system_v3_2_name
-    system_name_is_v4 = system_name_use == system_v4_name
+    system_name_is_v4 = system_name_use in (system_v4_name, self.system_v4_1_name)
     grind_mode_stake_multiplier_futures = self.grind_mode_stake_multiplier_futures
     grind_mode_stake_multiplier_spot = self.grind_mode_stake_multiplier_spot
     rapid_mode_stake_multiplier_futures = self.rapid_mode_stake_multiplier_futures
@@ -2746,7 +2864,10 @@ class NostalgiaForInfinityX8(IStrategy):
     set_custom_data = trade.set_custom_data
 
     if trade.nr_of_successful_entries == 1 and trade.nr_of_successful_exits == 0:
-      if system_name_use == system_v4_name:
+      _, is_grind_first = self._entry_mode_tags((trade.enter_tag or "").split(), trade.is_short)
+      if is_grind_first:
+        set_custom_data(key="system_version", value=self.system_v4_1_name)
+      elif system_name_use in (system_v4_name, self.system_v4_1_name):
         set_custom_data(key="system_version", value=system_v4_name)
       elif system_name_use == system_v3_2_name:
         set_custom_data(key="system_version", value=system_v3_2_name)
@@ -2770,7 +2891,7 @@ class NostalgiaForInfinityX8(IStrategy):
         trade.set_custom_data(key="grind_5_cluster_max_profit_stake", value=0.0)
         trade.set_custom_data(key="grind_5_cluster_max_profit_rate", value=0.0)
 
-    if system_name_use == system_v3_2_name or system_name_use == system_v4_name:
+    if system_name_use in (system_v3_2_name, system_v4_name, self.system_v4_1_name) or self.is_system_v4_1(trade):
       filled_entries = trade.select_filled_orders(trade.entry_side)
 
       order_tag = order.ft_order_tag
@@ -2859,7 +2980,7 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_enter_tag = trade.enter_tag
       if trade_enter_tag is not None:
         enter_tag = trade_enter_tag
-    enter_tags = enter_tag.split()
+    enter_tags, _ = self._entry_mode_tags(enter_tag.split(), trade_is_short)
 
     # =========================================================================
     # SYSTEM VERSION
@@ -5943,7 +6064,7 @@ class NostalgiaForInfinityX8(IStrategy):
       return True
 
     # Mode Validation
-    entry_tags = (entry_tag or "empty").split()
+    entry_tags, _ = self._entry_mode_tags((entry_tag or "empty").split(), side == "short")
     is_long_side = side == "long"
     is_short_side = side == "short"
     long_grind_mode_tags = self.long_grind_mode_tags
@@ -6128,7 +6249,7 @@ class NostalgiaForInfinityX8(IStrategy):
     side: str,
     **kwargs,
   ) -> float:
-    enter_tags = (entry_tag or "empty").split()
+    enter_tags, _ = self._entry_mode_tags((entry_tag or "empty").split(), side == "short")
     if side == "long":
       if all(c in self.long_rebuy_mode_tags for c in enter_tags):
         leverage_override = self.futures_mode_leverage_long_rebuy_mode
@@ -6180,8 +6301,11 @@ class NostalgiaForInfinityX8(IStrategy):
     return trade.get_custom_data(key="system_version") == self.system_v3_2_name
 
   def is_system_v4(self, trade: Trade) -> bool:
-    """Check if the current system is v4"""
-    return trade.get_custom_data(key="system_version") == self.system_v4_name
+    """Both V4 versions use the same grind engine."""
+    return trade.get_custom_data(key="system_version") in (self.system_v4_name, self.system_v4_1_name)
+
+  def is_system_v4_1(self, trade: Trade) -> bool:
+    return trade.get_custom_data(key="system_version") == self.system_v4_1_name
 
   def get_system_version_flags(self, trade: Trade) -> tuple[bool, bool, bool]:
     """Check the current system version flags with one custom-data lookup."""
@@ -42613,6 +42737,16 @@ class NostalgiaForInfinityX8(IStrategy):
 
     return False, None
 
+  # Long Exit Grind First
+  # ---------------------------------------------------------------------------------------------
+  def long_exit_grind_first(self, trade: Trade, profit_stake: float, first_entry: Order) -> tuple[bool, str | None]:
+    stop = self._grind_first_stop(trade, profit_stake, first_entry)
+    if stop:
+      return True, f"exit_{self.long_grind_first_mode_name}_{stop}"
+    if profit_stake > 0.0:
+      return True, f"exit_{self.long_grind_first_mode_name}_profit"
+    return False, None
+
   # Long Exit Signals
   # ---------------------------------------------------------------------------------------------
   def long_exit_signals(
@@ -48220,7 +48354,6 @@ class NostalgiaForInfinityX8(IStrategy):
     config = self.config
     stake_currency = config["stake_currency"]
     is_futures_mode = self.is_futures_mode
-    scale_stakes_for_min_stake = self.scale_stakes_for_min_stake
     trade_pair = trade.pair
     trade_amount = trade.amount
     trade_stake_amount = trade.stake_amount
@@ -48273,6 +48406,10 @@ class NostalgiaForInfinityX8(IStrategy):
     partial_exit = filled_exits[-1] if filled_exits else None
     if partial_exit is not None and partial_exit.safe_remaining > 0.0:
       partial_exit_tag = partial_exit.ft_order_tag or ""
+      if self.is_system_v4_1(trade) and partial_exit_tag.startswith("grind_"):
+        quantity = min(partial_exit.safe_remaining, trade_amount)
+        stake = self._grind_first_reduction(trade, quantity, exit_rate, min_stake)
+        return (-stake, partial_exit_tag) if stake > 0.0 else None
       if partial_exit_tag.partition(" ")[0] in (
         "derisk_level_1",
         "derisk_level_2",
@@ -48324,13 +48461,15 @@ class NostalgiaForInfinityX8(IStrategy):
       slice_amount /= self.system_v4_rebuy_mode_stake_multiplier
 
     is_system_v4 = self.is_system_v4(trade)
+    is_system_v4_1 = self.is_system_v4_1(trade)
+    if is_system_v4_1 and self._grind_first_stop(trade, profit_stake, filled_entries[0]):
+      return None
 
     has_order_tags = hasattr(filled_orders[0], "ft_order_tag")
 
     fee_open_rate = trade_fee_open if self.custom_fee_open_rate is None else self.custom_fee_open_rate
     fee_close_rate = trade_fee_close if self.custom_fee_close_rate is None else self.custom_fee_close_rate
     fee_rate = fee_open_rate + fee_close_rate
-    stake_scale_leverage = trade_leverage if is_futures_mode else 1.0
     grind_entry_retry_time = current_time - timedelta(minutes=5)
 
     # =========================================================================
@@ -48393,35 +48532,20 @@ class NostalgiaForInfinityX8(IStrategy):
       # rebuy_stakes = self.system_v4_1_rebuy_stakes_spot
       # rebuy_sub_thresholds = self.system_v4_1_rebuy_thresholds_spot
 
-    grind_1_max_sub_grinds = 0
-    grind_1_stakes = scale_stakes_for_min_stake(
-      grind_1_stakes, slice_amount, min_stake, trade_leverage, trade_leverage
+    grind_1_stakes, grind_2_stakes, grind_3_stakes, grind_4_stakes, grind_5_stakes = self._v4_grind_stakes(
+      (grind_1_stakes, grind_2_stakes, grind_3_stakes, grind_4_stakes, grind_5_stakes),
+      slice_amount,
+      min_stake,
+      trade_leverage,
+      is_system_v4_1,
     )
     grind_1_max_sub_grinds = len(grind_1_stakes)
-
-    grind_2_max_sub_grinds = 0
-    grind_2_stakes = scale_stakes_for_min_stake(
-      grind_2_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
     grind_2_max_sub_grinds = len(grind_2_stakes)
-
-    grind_3_max_sub_grinds = 0
-    grind_3_stakes = scale_stakes_for_min_stake(
-      grind_3_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
     grind_3_max_sub_grinds = len(grind_3_stakes)
-
-    grind_4_max_sub_grinds = 0
-    grind_4_stakes = scale_stakes_for_min_stake(
-      grind_4_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
     grind_4_max_sub_grinds = len(grind_4_stakes)
-
-    grind_5_max_sub_grinds = 0
-    grind_5_stakes = scale_stakes_for_min_stake(
-      grind_5_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
     grind_5_max_sub_grinds = len(grind_5_stakes)
+    # Skip undersized Grind First steps instead of changing the relative weights.
+    grind_min = 0.0 if is_system_v4_1 else min_stake * 1.5
 
     # rebuy_max_sub_grinds = len(rebuy_stakes)
 
@@ -48540,11 +48664,13 @@ class NostalgiaForInfinityX8(IStrategy):
     rebuy_exit_distance_ratio = 0.0
     # ID-tagged exits retire named entries; unattributed/global exits still close older cohorts.
     for order in reversed(filled_orders):
-      if (order.ft_order_side == "buy") and (order is not filled_orders[0]):
-        order_tag = ""
-        if has_order_tags:
-          if order.ft_order_tag is not None:
-            order_tag = order.ft_order_tag
+      if order.ft_order_side == "buy":
+        if order is filled_entries[0]:
+          if not is_system_v4_1:
+            continue
+          order_tag = "grind_1_entry"
+        else:
+          order_tag = order.ft_order_tag if has_order_tags else ""
         if (
           not grind_1_is_exit_boundary
           and order_tag == "grind_1_entry"
@@ -48813,8 +48939,11 @@ class NostalgiaForInfinityX8(IStrategy):
       + rebuy_sub_grind_count
     )
 
-    # not reached the max allowed stake for all grinds
-    is_not_trade_max_stake_v4 = current_stake_amount < (slice_amount * self.system_v4_max_stake)
+    if is_system_v4_1:
+      max_stake = self._grind_first_available_stake(trade, slice_amount, max_stake)
+      is_not_trade_max_stake_v4 = max_stake > 0.0 and profit_stake < 0.0
+    else:
+      is_not_trade_max_stake_v4 = current_stake_amount < (slice_amount * self.system_v4_max_stake)
 
     grind_1_cluster_max_profit_stake = trade.get_custom_data(key="grind_1_cluster_max_profit_stake") or 0.0
     grind_1_cluster_max_profit_rate = trade.get_custom_data(key="grind_1_cluster_max_profit_rate") or 0.0
@@ -48853,7 +48982,8 @@ class NostalgiaForInfinityX8(IStrategy):
 
     is_long_extra_checks_entry = (
       (
-        not self.system_v4_grind_only_after_derisk_enable
+        is_system_v4_1
+        or not self.system_v4_grind_only_after_derisk_enable
         or is_derisk_1_found
         or is_derisk_2_found
         or is_derisk_3_found
@@ -48946,8 +49076,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and (slice_profit_entry < -self.system_v4_grind_5_liquidation_rescue_threshold)
         and (num_open_grinds_and_buybacks <= 1)
         and (
-          trade_stake_amount
-          + max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, min_stake * 1.5)
+          trade_stake_amount + max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
           <= slice_amount * self.system_v4_grind_5_liquidation_rescue_max_stake / trade_leverage
         )
       ):
@@ -48998,7 +49127,7 @@ class NostalgiaForInfinityX8(IStrategy):
         derisk_3_stake = self.system_v4_derisk_level_3_stake_spot
         derisk_4_threshold = self.system_v4_derisk_level_4_spot[1]
         derisk_4_stake = self.system_v4_derisk_level_4_stake_spot
-    derisk_enable = self.derisk_enable
+    derisk_enable = self.derisk_enable and not is_system_v4_1
     force_derisk_3 = (
       self.system_v4_derisk_level_3_liquidation_enable
       and derisk_enable
@@ -49156,7 +49285,7 @@ class NostalgiaForInfinityX8(IStrategy):
 
     def long_grind_derisk_reduction(
       grind_orders: list[Order], grind_amount: float
-    ) -> tuple[list[Order], float, float]:
+    ) -> tuple[list[Order], float, float, float]:
       selected_orders = grind_orders
       if self.system_v4_grind_derisk_mode == "oldest":
         selected_orders = grind_orders[-1:]
@@ -49167,10 +49296,14 @@ class NostalgiaForInfinityX8(IStrategy):
       if not is_futures_mode and any(order.safe_fee_base for order in selected_orders):
         grind_amount = sum(order.safe_amount_after_fee for order in selected_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
+      if is_system_v4_1:
+        ft_amount = self._grind_first_reduction(trade, grind_amount, exit_rate, min_stake)
+        return selected_orders, grind_amount, sell_amount, ft_amount
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         # Unlike short, long keeps native clipping into the quote reserve for a selected subset too.
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      return selected_orders, grind_amount, sell_amount
+      ft_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      return selected_orders, grind_amount, sell_amount, ft_amount if sell_amount > min_stake else 0.0
 
     # Grinding 1
 
@@ -49194,10 +49327,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49271,9 +49402,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_1_current_grind_profit_stake < (slice_amount * grind_1_derisk_grinds))
       #   and (grind_1_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = long_grind_derisk_reduction(grind_1_orders, grind_1_total_amount)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if sell_amount > min_stake:
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = long_grind_derisk_reduction(
+        grind_1_orders, grind_1_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_1_current_open_rate > 0.0:
           grind_profit = (
@@ -49330,10 +49462,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49407,9 +49537,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_2_current_grind_profit_stake < (slice_amount * grind_2_derisk_grinds))
       #   and (grind_2_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = long_grind_derisk_reduction(grind_2_orders, grind_2_total_amount)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if sell_amount > min_stake:
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = long_grind_derisk_reduction(
+        grind_2_orders, grind_2_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_2_current_open_rate > 0.0:
           grind_profit = (
@@ -49466,10 +49597,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49543,9 +49672,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_3_current_grind_profit_stake < (slice_amount * grind_3_derisk_grinds))
       #   and (grind_3_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = long_grind_derisk_reduction(grind_3_orders, grind_3_total_amount)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if sell_amount > min_stake:
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = long_grind_derisk_reduction(
+        grind_3_orders, grind_3_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_3_current_open_rate > 0.0:
           grind_profit = (
@@ -49604,10 +49734,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49681,9 +49809,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_4_current_grind_profit_stake < (slice_amount * grind_4_derisk_grinds))
       #   and (grind_4_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = long_grind_derisk_reduction(grind_4_orders, grind_4_total_amount)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if sell_amount > min_stake:
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = long_grind_derisk_reduction(
+        grind_4_orders, grind_4_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_4_current_open_rate > 0.0:
           grind_profit = (
@@ -49744,10 +49873,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49821,9 +49948,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_5_current_grind_profit_stake < (slice_amount * grind_5_derisk_grinds))
       #   and (grind_5_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = long_grind_derisk_reduction(grind_5_orders, grind_5_total_amount)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if sell_amount > min_stake:
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = long_grind_derisk_reduction(
+        grind_5_orders, grind_5_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_5_current_open_rate > 0.0:
           grind_profit = (
@@ -50910,13 +51038,19 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_leverage = trade.leverage
       trade_amount = trade.amount
       trade_stake_amount = trade.stake_amount
-      exit_amount = grind_total_amount * exit_rate / trade_leverage
+      exit_quantity = grind_total_amount
       if not self.is_futures_mode and any(order.safe_fee_base for order in grind_open_orders):
-        exit_amount = sum(order.safe_amount_after_fee for order in grind_open_orders) * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-        exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if exit_amount > min_stake:
+        exit_quantity = sum(order.safe_amount_after_fee for order in grind_open_orders)
+      exit_amount = exit_quantity * exit_rate / trade_leverage
+      if self.is_system_v4_1(trade):
+        ft_exit_amount = self._grind_first_reduction(trade, exit_quantity, exit_rate, min_stake)
+      else:
+        if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
+          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
+        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+        if exit_amount <= min_stake:
+          return None, None
+      if ft_exit_amount > 0.0:
         self.dp.send_msg(
           self.notification_msg(
             "grinding-exit",
@@ -57432,6 +57566,16 @@ class NostalgiaForInfinityX8(IStrategy):
 
     return False, None
 
+  # Short Exit Grind First
+  # ---------------------------------------------------------------------------------------------
+  def short_exit_grind_first(self, trade: Trade, profit_stake: float, first_entry: Order) -> tuple[bool, str | None]:
+    stop = self._grind_first_stop(trade, profit_stake, first_entry)
+    if stop:
+      return True, f"exit_{self.short_grind_first_mode_name}_{stop}"
+    if profit_stake > 0.0:
+      return True, f"exit_{self.short_grind_first_mode_name}_profit"
+    return False, None
+
   # Short Exit Signals
   # ---------------------------------------------------------------------------------------------
   def short_exit_signals(
@@ -62781,7 +62925,6 @@ class NostalgiaForInfinityX8(IStrategy):
     config = self.config
     stake_currency = config["stake_currency"]
     is_futures_mode = self.is_futures_mode
-    scale_stakes_for_min_stake = self.scale_stakes_for_min_stake
     trade_pair = trade.pair
     trade_amount = trade.amount
     trade_stake_amount = trade.stake_amount
@@ -62834,6 +62977,10 @@ class NostalgiaForInfinityX8(IStrategy):
     partial_exit = filled_exits[-1] if filled_exits else None
     if partial_exit is not None and partial_exit.safe_remaining > 0.0:
       partial_exit_tag = partial_exit.ft_order_tag or ""
+      if self.is_system_v4_1(trade) and partial_exit_tag.startswith("grind_"):
+        quantity = min(partial_exit.safe_remaining, trade_amount)
+        stake = self._grind_first_reduction(trade, quantity, exit_rate, min_stake)
+        return (-stake, partial_exit_tag) if stake > 0.0 else None
       if partial_exit_tag.partition(" ")[0] in (
         "derisk_level_1",
         "derisk_level_2",
@@ -62884,13 +63031,15 @@ class NostalgiaForInfinityX8(IStrategy):
       slice_amount /= self.system_v4_rebuy_mode_stake_multiplier
 
     is_system_v4 = self.is_system_v4(trade)
+    is_system_v4_1 = self.is_system_v4_1(trade)
+    if is_system_v4_1 and self._grind_first_stop(trade, profit_stake, filled_entries[0]):
+      return None
 
     has_order_tags = hasattr(filled_orders[0], "ft_order_tag")
 
     fee_open_rate = trade_fee_open if self.custom_fee_open_rate is None else self.custom_fee_open_rate
     fee_close_rate = trade_fee_close if self.custom_fee_close_rate is None else self.custom_fee_close_rate
     fee_rate = fee_open_rate + fee_close_rate
-    stake_scale_leverage = trade_leverage if is_futures_mode else 1.0
     grind_entry_retry_time = current_time - timedelta(minutes=5)
 
     # =========================================================================
@@ -62953,39 +63102,20 @@ class NostalgiaForInfinityX8(IStrategy):
       # rebuy_stakes = self.system_v4_1_rebuy_stakes_spot
       # rebuy_sub_thresholds = self.system_v4_1_rebuy_thresholds_spot
 
-    grind_1_max_sub_grinds = 0
-    grind_1_stakes = scale_stakes_for_min_stake(
-      grind_1_stakes, slice_amount, min_stake, trade_leverage, trade_leverage
-    )
-    grind_1_max_sub_grinds = len(grind_1_stakes)
-
-    grind_2_max_sub_grinds = 0
-    grind_2_stakes = scale_stakes_for_min_stake(
-      grind_2_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
-    grind_2_max_sub_grinds = len(grind_2_stakes)
-
-    grind_3_max_sub_grinds = 0
-    grind_3_stakes = scale_stakes_for_min_stake(
-      grind_3_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
-    grind_3_max_sub_grinds = len(grind_3_stakes)
-
-    grind_4_max_sub_grinds = 0
-    grind_4_stakes = scale_stakes_for_min_stake(
-      grind_4_stakes, slice_amount, min_stake, stake_scale_leverage, trade_leverage
-    )
-    grind_4_max_sub_grinds = len(grind_4_stakes)
-
-    grind_5_max_sub_grinds = 0
-    grind_5_stakes = scale_stakes_for_min_stake(
-      grind_5_stakes,
+    grind_1_stakes, grind_2_stakes, grind_3_stakes, grind_4_stakes, grind_5_stakes = self._v4_grind_stakes(
+      (grind_1_stakes, grind_2_stakes, grind_3_stakes, grind_4_stakes, grind_5_stakes),
       slice_amount,
       min_stake,
-      stake_scale_leverage,
       trade_leverage,
+      is_system_v4_1,
     )
+    grind_1_max_sub_grinds = len(grind_1_stakes)
+    grind_2_max_sub_grinds = len(grind_2_stakes)
+    grind_3_max_sub_grinds = len(grind_3_stakes)
+    grind_4_max_sub_grinds = len(grind_4_stakes)
     grind_5_max_sub_grinds = len(grind_5_stakes)
+    # Skip undersized Grind First steps instead of changing the relative weights.
+    grind_min = 0.0 if is_system_v4_1 else min_stake * 1.5
 
     # rebuy_max_sub_grinds = len(rebuy_stakes)
 
@@ -63093,11 +63223,13 @@ class NostalgiaForInfinityX8(IStrategy):
 
     # An attributed exit retires only its entry IDs; None marks a historical cohort boundary.
     for order in reversed(filled_orders):
-      if (order.ft_order_side == "sell") and (order is not filled_orders[0]):
-        order_tag = ""
-        if has_order_tags:
-          if order.ft_order_tag is not None:
-            order_tag = order.ft_order_tag
+      if order.ft_order_side == "sell":
+        if order is filled_entries[0]:
+          if not is_system_v4_1:
+            continue
+          order_tag = "grind_1_entry"
+        else:
+          order_tag = order.ft_order_tag if has_order_tags else ""
         if (
           grind_1_exited_entry_ids is not None
           and order_tag == "grind_1_entry"
@@ -63306,8 +63438,11 @@ class NostalgiaForInfinityX8(IStrategy):
       + rebuy_sub_grind_count
     )
 
-    # not reached the max allowed stake for all grinds
-    is_not_trade_max_stake_v4 = current_stake_amount < (slice_amount * self.system_v4_max_stake)
+    if is_system_v4_1:
+      max_stake = self._grind_first_available_stake(trade, slice_amount, max_stake)
+      is_not_trade_max_stake_v4 = max_stake > 0.0 and profit_stake < 0.0
+    else:
+      is_not_trade_max_stake_v4 = current_stake_amount < (slice_amount * self.system_v4_max_stake)
 
     grind_1_cluster_max_profit_stake = trade.get_custom_data(key="grind_1_cluster_max_profit_stake") or 0.0
     grind_1_cluster_max_profit_rate = trade.get_custom_data(key="grind_1_cluster_max_profit_rate") or 0.0
@@ -63346,7 +63481,8 @@ class NostalgiaForInfinityX8(IStrategy):
 
     is_short_extra_checks_entry = (
       (
-        not self.system_v4_grind_only_after_derisk_enable
+        is_system_v4_1
+        or not self.system_v4_grind_only_after_derisk_enable
         or is_derisk_1_found
         or is_derisk_2_found
         or is_derisk_3_found
@@ -63434,8 +63570,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and (slice_profit_entry > self.system_v4_grind_5_liquidation_rescue_threshold)
         and (num_open_grinds_and_buybacks <= 1)
         and (
-          trade_stake_amount
-          + max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, min_stake * 1.5)
+          trade_stake_amount + max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
           <= slice_amount * self.system_v4_grind_5_liquidation_rescue_max_stake / trade_leverage
         )
       ):
@@ -63493,7 +63628,7 @@ class NostalgiaForInfinityX8(IStrategy):
         derisk_2_stake = self.system_v4_2_derisk_level_2_stake_spot
         derisk_3_threshold = self.system_v4_2_derisk_level_3_spot[1]
         derisk_3_stake = self.system_v4_2_derisk_level_3_stake_spot
-    derisk_enable = self.derisk_enable
+    derisk_enable = self.derisk_enable and not is_system_v4_1
     force_derisk_3 = (
       self.system_v4_derisk_level_3_liquidation_enable
       and derisk_enable
@@ -63669,7 +63804,7 @@ class NostalgiaForInfinityX8(IStrategy):
 
     def short_grind_derisk_reduction(
       grind_orders: list[Order], grind_amount: float
-    ) -> tuple[list[Order], float, float]:
+    ) -> tuple[list[Order], float, float, float]:
       selected_orders = grind_orders
       if len(grind_orders) > 1:
         if short_grind_derisk_mode == "oldest":
@@ -63679,12 +63814,16 @@ class NostalgiaForInfinityX8(IStrategy):
           selected_orders = grind_orders[1:]
           grind_amount = sum(order.safe_filled for order in selected_orders)
       sell_amount = grind_amount * exit_rate / trade_leverage
+      if is_system_v4_1:
+        ft_amount = self._grind_first_reduction(trade, grind_amount, exit_rate, min_stake)
+        return selected_orders, grind_amount, sell_amount, ft_amount
       if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
         # Keep native aggregate clipping, but never tag a subset that cannot be ordered in full.
         if selected_orders is not grind_orders:
-          return selected_orders, grind_amount, 0.0
+          return selected_orders, grind_amount, 0.0, 0.0
         sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      return selected_orders, grind_amount, sell_amount
+      ft_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      return selected_orders, grind_amount, sell_amount, ft_amount if sell_amount > min_stake else 0.0
 
     # Grinding 1
 
@@ -63708,10 +63847,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -63759,9 +63896,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_1_current_grind_profit_stake < (slice_amount * grind_1_derisk_grinds))
       #   and (grind_1_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = short_grind_derisk_reduction(grind_1_orders, grind_1_total_amount)
-      if sell_amount > min_stake:
-        ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = short_grind_derisk_reduction(
+        grind_1_orders, grind_1_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_1_current_open_rate > 0.0:
           grind_profit = (
@@ -63818,10 +63956,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -63869,9 +64005,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_2_current_grind_profit_stake < (slice_amount * grind_2_derisk_grinds))
       #   and (grind_2_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = short_grind_derisk_reduction(grind_2_orders, grind_2_total_amount)
-      if sell_amount > min_stake:
-        ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = short_grind_derisk_reduction(
+        grind_2_orders, grind_2_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_2_current_open_rate > 0.0:
           grind_profit = (
@@ -63928,10 +64065,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -63979,9 +64114,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_3_current_grind_profit_stake < (slice_amount * grind_3_derisk_grinds))
       #   and (grind_3_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = short_grind_derisk_reduction(grind_3_orders, grind_3_total_amount)
-      if sell_amount > min_stake:
-        ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = short_grind_derisk_reduction(
+        grind_3_orders, grind_3_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_3_current_open_rate > 0.0:
           grind_profit = (
@@ -64040,10 +64176,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64091,9 +64225,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_4_current_grind_profit_stake < (slice_amount * grind_4_derisk_grinds))
       #   and (grind_4_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = short_grind_derisk_reduction(grind_4_orders, grind_4_total_amount)
-      if sell_amount > min_stake:
-        ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = short_grind_derisk_reduction(
+        grind_4_orders, grind_4_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_4_current_open_rate > 0.0:
           grind_profit = (
@@ -64154,10 +64289,8 @@ class NostalgiaForInfinityX8(IStrategy):
         )
       )
     ):
-      buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
-      if buy_amount < (min_stake * 1.5):
-        buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      buy_amount = max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
+      if min_stake <= buy_amount <= max_stake:
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64205,9 +64338,10 @@ class NostalgiaForInfinityX8(IStrategy):
       #   and (grind_5_current_grind_profit_stake < (slice_amount * grind_5_derisk_grinds))
       #   and (grind_5_orders[-1].order_date_utc.replace(tzinfo=None) >= datetime(2025, 8, 3) or is_backtest)
       # ):
-      grind_orders, grind_amount, sell_amount = short_grind_derisk_reduction(grind_5_orders, grind_5_total_amount)
-      if sell_amount > min_stake:
-        ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      grind_orders, grind_amount, sell_amount, ft_sell_amount = short_grind_derisk_reduction(
+        grind_5_orders, grind_5_total_amount
+      )
+      if ft_sell_amount > 0.0:
         grind_profit = 0.0
         if grind_5_current_open_rate > 0.0:
           grind_profit = (
@@ -65110,10 +65244,15 @@ class NostalgiaForInfinityX8(IStrategy):
       trade_amount = trade.amount
       trade_stake_amount = trade.stake_amount
       exit_amount = grind_total_amount * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-        exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      if exit_amount > min_stake:
+      if self.is_system_v4_1(trade):
+        ft_exit_amount = self._grind_first_reduction(trade, grind_total_amount, exit_rate, min_stake)
+      else:
+        if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
+          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
+        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+        if exit_amount <= min_stake:
+          return None, None
+      if ft_exit_amount > 0.0:
         self.dp.send_msg(
           self.notification_msg(
             "grinding-exit",
