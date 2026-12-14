@@ -23,7 +23,7 @@ The Normal Long Mode in the NostalgiaForInfinityX8 strategy serves as the baseli
 - [NostalgiaForInfinityX8.py](file://NostalgiaForInfinityX8.py#L68-L173)
 
 ## Core Functionality
-The Normal Long Mode operates on a 5-minute timeframe and utilizes a combination of technical indicators to identify favorable entry points during sustained bullish trends. The strategy employs a multi-timeframe analysis approach, incorporating data from 15-minute, 1-hour, 4-hour, and daily charts to confirm trend strength and market conditions. Entry signals are generated when specific momentum and volume confirmation thresholds are met, ensuring that trades are initiated during periods of strong upward momentum. The mode is designed to work optimally with 6 to 12 open trades and performs best with a volume-based pair list containing 40 to 80 pairs. The strategy specifically recommends using stablecoin pairs (USDT, USDC, etc.) while avoiding leveraged tokens (*BULL, *BEAR, *UP, *DOWN, etc.).
+The Normal Long Mode operates on a 5-minute timeframe and utilizes a combination of technical indicators to identify favorable entry points during sustained bullish trends. The strategy employs a multi-timeframe analysis approach, incorporating data from 15-minute, 1-hour, 4-hour, and daily charts to confirm trend strength and market conditions. Entry signals are generated when specific momentum and volume confirmation thresholds are met, ensuring that trades are initiated during periods of strong upward momentum. The recommended setup is 6 to 12 open trades and a volume-based pair list of 80 to 100 pairs. The strategy specifically recommends using stablecoin pairs (USDT, USDC, etc.) while avoiding leveraged tokens (*BULL, *BEAR, *UP, *DOWN, etc.).
 
 ```mermaid
 flowchart TD

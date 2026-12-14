@@ -319,7 +319,7 @@ Effective pair list management requires awareness of common issues and adherence
 ### Best Practices
 - **Regular updates**: Refresh static lists periodically to remove delisted pairs
 - **Consistent naming**: Follow the established naming convention
-- **Appropriate sizing**: Use 40-80 pairs for optimal performance
+- **Appropriate sizing**: Use 80–100 pairs
 - **Quality filtering**: Apply age, price, and spread filters for dynamic lists
 - **Exchange alignment**: Ensure pair lists match the target exchange's available pairs
 
@@ -348,7 +348,7 @@ Pair list configuration significantly impacts strategy performance and resource 
 
 ### Recommended Settings
 Based on the strategy documentation:
-- **Optimal pair count**: 40-80 pairs
+- **Recommended pair count**: 80–100 pairs
 - **Preferred quote currencies**: Stablecoins (USDT, USDC) over BTC/ETH
 - **Trading pairs**: Unlimited stake with 6-12 open trades recommended
 - **Timeframe**: 5-minute candles for optimal performance
