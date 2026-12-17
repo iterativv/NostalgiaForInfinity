@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.1.75"
+    return "v18.1.76"
 
   stoploss = -0.99
 
@@ -50865,6 +50865,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_stochrsi_k_1h < 50.0) or (last_roc_9_1d > -40.0))
       and ((last_stochrsi_k_1h < 80.0) or (last_stochrsi_k_1d < 80.0))
       and ((last_stochrsi_k_1h < 80.0) or (last_roc_9_1d < 15.0))
+      and ((last_stochrsi_k_4h < 80.0) or (last_roc_9_4h < 10.0) or (last_roc_9_1d > -15.0))
       and ((last_roc_9_1d > -20.0) or (last_aroonu_14_4h < 100.0))
       and ((last_roc_9_1d > -20.0) or (last_stochrsi_k_4h < 90.0))
       and ((last_roc_9_1d > -30.0) or (last_stochrsi_k_1h < 90.0))
@@ -51203,6 +51204,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_stochrsi_k_4h < 50.0) or (last_stochrsi_k_1d < 90.0) or (last_roc_9_1d < 15.0))
       and ((last_stochrsi_k_4h < 70.0) or (last_stochrsi_k_1d < 70.0) or (last_roc_9_1d < 15.0))
       and ((last_stochrsi_k_4h < 70.0) or (last_roc_9_1d > -25.0))
+      and ((last_stochrsi_k_4h < 90.0) or (last_stochrsi_k_1d < 80.0))
       and ((last_roc_9_1d > -40.0) or (last_aroonu_14_1h < 90.0))
       and ((last_roc_9_1d > -40.0) or (last_stochrsi_k_1h < 80.0))
       and ((last_roc_9_1d > -25.0) or (last_stochrsi_k_15m < 90.0))
