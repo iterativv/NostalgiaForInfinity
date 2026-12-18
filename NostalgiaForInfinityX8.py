@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.1.79"
+    return "v18.1.80"
 
   stoploss = -0.99
 
@@ -6074,6 +6074,8 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       # 1d down move, 15m & 1h & 4h low, 1d oversold
       & ((rsi_3_1d_gt_10) | (aroonu_14_15m_gt_0) | (aroonu_14_1h_gt_20) | (aroonu_14_4h_gt_20) | (roc_9_1d_gt_neg_10))
+      # 1d down move, 15m & 4h & 1d low, 4h low
+      & ((rsi_3_1d_gt_15) | (aroonu_14_15m_gt_30) | (aroonu_14_4h_gt_30) | (aroonu_14_1d_gt_0) | (stochrsi_k_4h_gt_30))
     )
 
     df["global_protections_short_pump"] = True
