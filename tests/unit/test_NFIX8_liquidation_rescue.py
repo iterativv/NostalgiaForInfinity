@@ -19,7 +19,7 @@ from NostalgiaForInfinityX8 import NostalgiaForInfinityX8
 NOW = datetime(2026, 10, 21, 12, tzinfo=timezone.utc)
 
 
-def add_order(trade, side, tag, amount, filled=None, status="closed"):
+def add_order(trade, side, tag, amount, filled=None, status="closed", price=100.0):
   filled = amount if filled is None else filled
   order = Order(
     order_id=str(len(trade.orders) + 1),
@@ -27,7 +27,7 @@ def add_order(trade, side, tag, amount, filled=None, status="closed"):
     ft_pair=trade.pair,
     ft_is_open=status == "open",
     ft_amount=amount,
-    ft_price=100.0,
+    ft_price=price,
     ft_order_tag=tag,
     status=status,
     side=side,
@@ -35,9 +35,9 @@ def add_order(trade, side, tag, amount, filled=None, status="closed"):
     amount=amount,
     filled=filled,
     remaining=amount - filled,
-    price=100.0,
-    average=100.0,
-    cost=filled * 100.0,
+    price=price,
+    average=price,
+    cost=filled * price,
     order_date=NOW - timedelta(hours=8),
     order_filled_date=NOW - timedelta(hours=7),
   )
@@ -139,9 +139,9 @@ def adjust(case, move=0.06, min_stake=5.0, max_stake=10000.0):
 
 
 @pytest.mark.parametrize(
-  "tag,count", [("grind_1_entry", 0), ("grind_1_entry", 1), ("rebuy_entry", 1), ("buyback_1_entry", 1)]
+  "tag,count", [("grind_1_entry", 0), ("grind_1_entry", 2), ("rebuy_entry", 5), ("buyback_1_entry", 5)]
 )
-def test_rescue_adds_only_small_margin_with_at_most_one_subgrind(grind_case, tag, count):
+def test_rescue_adds_only_small_margin_with_up_to_five_subgrinds(grind_case, tag, count):
   strategy, trade = grind_case
   entry_tag = "rebuy_entry" if trade.is_short and tag == "buyback_1_entry" else tag
   for _ in range(count):
@@ -154,24 +154,45 @@ def test_rescue_adds_only_small_margin_with_at_most_one_subgrind(grind_case, tag
     assert result is None
 
 
-@pytest.mark.parametrize("tag", ["grind_1_entry", "rebuy_entry", "buyback_1_entry"])
-def test_rescue_rejects_two_open_subgrinds(grind_case, tag):
+@pytest.mark.parametrize("count", [5, 6])
+def test_rescue_counts_grinds_and_buybacks_together(grind_case, count):
   strategy, trade = grind_case
-  entry_tag = "rebuy_entry" if trade.is_short and tag == "buyback_1_entry" else tag
-  for _ in range(2):
-    add_order(trade, trade.entry_side, entry_tag, 0.1)
-  assert adjust(grind_case) is None
+  for level in (1, 2, 3, 4):
+    add_order(trade, trade.entry_side, f"grind_{level}_entry", 0.1)
+  for _ in range(count - 4):
+    add_order(trade, trade.entry_side, "rebuy_entry" if trade.is_short else "buyback_1_entry", 0.1)
+  result = adjust(grind_case)
+  if strategy.is_futures_mode and count == 5:
+    assert result == (pytest.approx(50.0 / trade.leverage), "grind_5_entry")
+    assert strategy._grind_entry_tag == "g5_liq2"
+  else:
+    assert result is None
+
+
+@pytest.mark.parametrize("distance", [0.049, 0.05, 0.051, 0.10])
+def test_rescue_only_inside_five_percent_of_liquidation(grind_case, distance):
+  strategy, trade = grind_case
+  rate = 106.0 if trade.is_short else 94.0
+  trade.liquidation_price = rate / (1 - distance if trade.is_short else 1 + distance)
+  result = adjust(grind_case)
+  if strategy.is_futures_mode and distance < 0.05:
+    assert result == (pytest.approx(50.0 / trade.leverage), "grind_5_entry")
+    assert strategy._grind_entry_tag == "g5_liq2"
+  else:
+    assert result is None
 
 
 @pytest.mark.parametrize("move,threshold", [(0.05, 0.05), (0.04, 0.04), (0.049, 0.05)])
 def test_rescue_adverse_threshold_is_strict(grind_case, move, threshold):
   strategy, trade = grind_case
+  trade.liquidation_price = 108.0 if trade.is_short else 92.0
   strategy.system_v4_grind_5_liquidation_rescue_threshold = threshold
   assert adjust(grind_case, move) is None
 
 
 def test_four_percent_comparison_is_configurable(grind_case):
   strategy, trade = grind_case
+  trade.liquidation_price = 108.0 if trade.is_short else 92.0
   strategy.system_v4_grind_5_liquidation_rescue_threshold = 0.04
   result = adjust(grind_case, 0.045)
   assert result == ((pytest.approx(50.0 / trade.leverage), "grind_5_entry") if strategy.is_futures_mode else None)
@@ -232,7 +253,7 @@ def test_normal_signal_precedes_rescue(grind_case):
 @pytest.mark.parametrize("move,expected", [(0.15, "g5_liq2"), (0.151, "g5_liq1")])
 def test_original_fifteen_percent_liquidation_entry_keeps_priority(grind_case, move, expected):
   strategy, trade = grind_case
-  trade.liquidation_price = 120.0 if trade.is_short else 80.0
+  trade.liquidation_price = 120.0 if trade.is_short else 82.0
   result = adjust(grind_case, move)
   if strategy.is_futures_mode:
     assert result == (pytest.approx(50.0 / trade.leverage), "grind_5_entry")
@@ -297,6 +318,103 @@ def test_emergency_derisk3_honors_exclusions(rescue_case, gate):
   else:
     trade.liquidation_price = 0.0
   assert adjust(rescue_case, move) is None
+
+
+def open_grinds(case):
+  strategy, trade = case
+  strategy.derisk_enable = True
+  # Same level holds both the worst and the best fill. Neither time nor group average selects the target.
+  first = add_order(trade, trade.entry_side, "grind_5_entry", 0.5)
+  high = add_order(trade, trade.entry_side, "grind_3_entry", 1.25, price=103.0)
+  low = add_order(trade, trade.entry_side, "grind_3_entry", 1.5, price=97.0)
+  add_order(trade, trade.entry_side, "grind_1_entry", 0.75, price=99.0)
+  return (low if trade.is_short else high), first
+
+
+def expected_reduction(trade, order):
+  tag = order.ft_order_tag.replace("_entry", "_derisk")
+  return pytest.approx(-order.safe_filled * trade.stake_amount / trade.amount), f"{tag} {order.id}"
+
+
+def test_liquidation_reduces_only_worst_open_grind_once_per_approach(rescue_case):
+  strategy, trade = rescue_case
+  worst, _ = open_grinds(rescue_case)
+  result = adjust(rescue_case)
+  if not strategy.is_futures_mode:
+    assert result is None
+    return
+  assert result == expected_reduction(trade, worst)
+  # A proposal is not a fill.
+  assert adjust(rescue_case) == expected_reduction(trade, worst)
+  add_order(trade, trade.exit_side, result[1], worst.safe_filled, price=106.0 if trade.is_short else 94.0)
+  assert adjust(rescue_case) is None
+  assert adjust(rescue_case, 0.02) is None
+  next_worst = trade.orders[-2] if trade.is_short else trade.orders[1]
+  assert adjust(rescue_case) == expected_reduction(trade, next_worst)
+
+
+@pytest.mark.parametrize("distance", [0.05, 0.051, 0.0, -0.01])
+def test_liquidation_grind_safe_side(rescue_case, distance):
+  strategy, trade = rescue_case
+  worst, _ = open_grinds(rescue_case)
+  rate = 106.0 if trade.is_short else 94.0
+  trade.liquidation_price = rate / (1 - distance if trade.is_short else 1 + distance)
+  result = adjust(rescue_case)
+  assert result == (expected_reduction(trade, worst) if strategy.is_futures_mode and distance == 0.05 else None)
+
+
+@pytest.mark.parametrize("remaining", [7.99, 8.0, 8.01])
+def test_liquidation_grind_strict_stake_and_oldest_tie(rescue_case, remaining):
+  strategy, trade = rescue_case
+  strategy.derisk_enable = True
+  add_order(trade, trade.exit_side, "derisk_level_3", 13.0 - remaining)
+  oldest = add_order(trade, trade.entry_side, "grind_4_entry", 1.0)
+  add_order(trade, trade.entry_side, "grind_2_entry", 1.0)
+  add_order(trade, trade.entry_side, "grind_2_entry", 1.0)
+  result = adjust(rescue_case)
+  assert result == (expected_reduction(trade, oldest) if strategy.is_futures_mode and remaining > 8 else None)
+
+
+def test_liquidation_grind_excludes_retired_and_non_grind_orders(rescue_case):
+  strategy, trade = rescue_case
+  worst, first = open_grinds(rescue_case)
+  add_order(trade, trade.exit_side, f"grind_3_exit {worst.id}", worst.safe_filled)
+  add_order(trade, trade.exit_side, f"grind_5_derisk {first.id}", first.safe_filled)
+  add_order(trade, trade.entry_side, "rebuy_entry", 1.0, price=96.0 if trade.is_short else 104.0)
+  assert adjust(rescue_case) is None
+
+
+def test_liquidation_grind_respects_partial_recovery(rescue_case):
+  strategy, trade = rescue_case
+  worst, _ = open_grinds(rescue_case)
+  if not strategy.is_futures_mode:
+    assert adjust(rescue_case) is None
+    return
+  _, tag = adjust(rescue_case)
+  add_order(trade, trade.exit_side, tag, worst.safe_filled, filled=0.5, status="canceled")
+  remainder = worst.safe_filled - 0.5
+  assert adjust(rescue_case) == (pytest.approx(-remainder * trade.stake_amount / trade.amount), tag)
+  add_order(trade, trade.exit_side, tag, remainder)
+  assert adjust(rescue_case) is None
+
+
+@pytest.mark.parametrize("gate", ["order", "size", "disabled", "level3", "missing"])
+def test_liquidation_grind_respects_execution_gates(rescue_case, gate):
+  strategy, trade = rescue_case
+  open_grinds(rescue_case)
+  if gate == "order":
+    add_order(trade, trade.entry_side, "grind_2_entry", 1, filled=0, status="open")
+  elif gate == "disabled":
+    strategy.derisk_enable = False
+  elif gate == "level3":
+    strategy.system_v4_derisk_level_3_enable = True
+  elif gate == "missing":
+    trade.liquidation_price = None
+  result = adjust(rescue_case, min_stake=200.0 if gate == "size" else 5.0)
+  if strategy.is_futures_mode and gate == "level3":
+    assert result[1] == "derisk_level_3"
+  else:
+    assert result is None
 
 
 def test_emergency_derisk3_recovers_partial_fill_before_new_action(rescue_case):
