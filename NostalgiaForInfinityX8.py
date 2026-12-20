@@ -1963,6 +1963,14 @@ class NostalgiaForInfinityX8(IStrategy):
     )
     return -ft_amount, order_tag
 
+  @staticmethod
+  def _grind_derisk_move(grind_orders: list[Order], exit_rate: float, queue_move: float, mode: str) -> float:
+    if mode != "oldest":
+      return queue_move
+    # Open entries are newest first. Match the same lot selected for reduction.
+    oldest_rate = grind_orders[-1].safe_price
+    return (exit_rate - oldest_rate) / oldest_rate
+
   def _grind_entry_before_derisk(
     self,
     is_short: bool,
@@ -49747,7 +49755,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_1_use_derisk
       and (grind_1_sub_grind_count > 0)
-      and (((exit_rate - grind_1_current_open_rate) / grind_1_current_open_rate) < grind_1_derisk_grinds)
+      and self._grind_derisk_move(
+        grind_1_orders, exit_rate, grind_1_current_grind_profit_rate, self.system_v4_grind_derisk_mode
+      )
+      < grind_1_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_1_use_derisk
@@ -49882,7 +49893,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_2_use_derisk
       and (grind_2_sub_grind_count > 0)
-      and (((exit_rate - grind_2_current_open_rate) / grind_2_current_open_rate) < grind_2_derisk_grinds)
+      and self._grind_derisk_move(
+        grind_2_orders, exit_rate, grind_2_current_grind_profit_rate, self.system_v4_grind_derisk_mode
+      )
+      < grind_2_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_2_use_derisk
@@ -50017,7 +50031,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_3_use_derisk
       and (grind_3_sub_grind_count > 0)
-      and (((exit_rate - grind_3_current_open_rate) / grind_3_current_open_rate) < grind_3_derisk_grinds)
+      and self._grind_derisk_move(
+        grind_3_orders, exit_rate, grind_3_current_grind_profit_rate, self.system_v4_grind_derisk_mode
+      )
+      < grind_3_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_3_use_derisk
@@ -50154,7 +50171,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_4_use_derisk
       and (grind_4_sub_grind_count > 0)
-      and (((exit_rate - grind_4_current_open_rate) / grind_4_current_open_rate) < grind_4_derisk_grinds)
+      and self._grind_derisk_move(
+        grind_4_orders, exit_rate, grind_4_current_grind_profit_rate, self.system_v4_grind_derisk_mode
+      )
+      < grind_4_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_4_use_derisk
@@ -50293,7 +50313,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_5_use_derisk
       and (grind_5_sub_grind_count > 0)
-      and (((exit_rate - grind_5_current_open_rate) / grind_5_current_open_rate) < grind_5_derisk_grinds)
+      and self._grind_derisk_move(
+        grind_5_orders, exit_rate, grind_5_current_grind_profit_rate, self.system_v4_grind_derisk_mode
+      )
+      < grind_5_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_5_use_derisk
@@ -64442,7 +64465,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_1_use_derisk
       and (grind_1_sub_grind_count > 0)
-      and ((-(exit_rate - grind_1_current_open_rate) / grind_1_current_open_rate) < grind_1_derisk_grinds)
+      and -self._grind_derisk_move(
+        grind_1_orders, exit_rate, grind_1_current_grind_profit_rate, short_grind_derisk_mode
+      )
+      < grind_1_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_1_use_derisk
@@ -64551,7 +64577,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_2_use_derisk
       and (grind_2_sub_grind_count > 0)
-      and ((-(exit_rate - grind_2_current_open_rate) / grind_2_current_open_rate) < grind_2_derisk_grinds)
+      and -self._grind_derisk_move(
+        grind_2_orders, exit_rate, grind_2_current_grind_profit_rate, short_grind_derisk_mode
+      )
+      < grind_2_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_2_use_derisk
@@ -64660,7 +64689,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_3_use_derisk
       and (grind_3_sub_grind_count > 0)
-      and ((-(exit_rate - grind_3_current_open_rate) / grind_3_current_open_rate) < grind_3_derisk_grinds)
+      and -self._grind_derisk_move(
+        grind_3_orders, exit_rate, grind_3_current_grind_profit_rate, short_grind_derisk_mode
+      )
+      < grind_3_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_3_use_derisk
@@ -64771,7 +64803,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_4_use_derisk
       and (grind_4_sub_grind_count > 0)
-      and ((-(exit_rate - grind_4_current_open_rate) / grind_4_current_open_rate) < grind_4_derisk_grinds)
+      and -self._grind_derisk_move(
+        grind_4_orders, exit_rate, grind_4_current_grind_profit_rate, short_grind_derisk_mode
+      )
+      < grind_4_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_4_use_derisk
@@ -64884,7 +64919,10 @@ class NostalgiaForInfinityX8(IStrategy):
     if (
       self.system_v4_grind_5_use_derisk
       and (grind_5_sub_grind_count > 0)
-      and ((-(exit_rate - grind_5_current_open_rate) / grind_5_current_open_rate) < grind_5_derisk_grinds)
+      and -self._grind_derisk_move(
+        grind_5_orders, exit_rate, grind_5_current_grind_profit_rate, short_grind_derisk_mode
+      )
+      < grind_5_derisk_grinds
     ):
       # if (
       #   self.system_v4_grind_5_use_derisk

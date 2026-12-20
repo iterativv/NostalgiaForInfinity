@@ -124,8 +124,12 @@ def test_default_or_unsafe_latest_keeps_short_aggregate_exit(entry_derisk_bot, v
   assert entry.entry_records(trade) == originals
 
 
-OLDEST_STEPS = [((0,), "derisk", "1", "7"), ((1,), "derisk", "0.5", "6.5"), ((3, 2), "exit", "0.375", "6.125")]
-KEEP_LATEST_STEPS = [((2, 1, 0), "derisk", "1.75", "6.25"), ((3,), "derisk", "0.125", "6.125")]
+OLDEST_STEPS = [
+  (140.0, (0,), "derisk", "1", "7"),
+  (128.0, (1,), "derisk", "0.5", "6.5"),
+  (160.0, (3, 2), "exit", "0.375", "6.125"),
+]
+KEEP_LATEST_STEPS = [(160.0, (2, 1, 0), "derisk", "1.75", "6.25"), (168.0, (3,), "derisk", "0.125", "6.125")]
 
 
 @pytest.mark.parametrize("v4_case", SHORT, indirect=True, ids=["futures-short"])
@@ -147,12 +151,12 @@ def test_selected_short_derisk_retires_only_named_ids_across_settlement_and_relo
   originals = entry.entry_records(trade)
   entry.assert_holdings(bot, trade, "8")
 
-  # At 160 the full queue average 113.07 is a 41.5% short loss (a long sign reads
-  # a gain). Unselected IDs stay in the queue: oldest de-risks the next oldest
-  # from the remaining average 128, then the 213.3-average rest exits in profit;
-  # keep_latest's singleton keeper de-risks from its own 25% loss.
-  for selected, reason, amount, remainder in steps:
-    set_short_rate(bot, trade, 160.0)
+  # At 140 only the oldest basis (100), not the queue average (113.07), breaches.
+  # After reload at 128, the queue breaks even and the retired 100 would not
+  # trigger, but the next oldest (64) does. The rest exits in aggregate profit.
+  # keep_latest uses the full average at 160, then the singleton's 128 at 168.
+  for rate, selected, reason, amount, remainder in steps:
+    set_short_rate(bot, trade, rate)
     order = entry.request_exit(bot, trade, amount, tag_for(level, reason, entry_ids, selected))
     entry.settle_exit(bot, trade, order, clock)
     entry.assert_holdings(bot, trade, remainder)
@@ -168,34 +172,40 @@ def test_selected_short_derisk_retires_only_named_ids_across_settlement_and_relo
 @pytest.mark.parametrize("level", [1])
 @pytest.mark.parametrize("v4_case", SHORT_LEVERAGES, indirect=True, ids=["short-2x", "short-4x"])
 @pytest.mark.parametrize(
-  "derisk_config,amount,selected,remainder",
+  "derisk_config,latest_price,hold_rate,trigger_rate,amount,selected,remainder",
   [
-    (advanced(DERISK_MODE, "oldest"), "1", (0,), "11"),
-    (advanced(DERISK_MODE, "keep_latest"), "2", (2, 1, 0), "10"),
+    (advanced(DERISK_MODE, "oldest"), 150.0, 130.0, 131.0, "1", (0,), "11"),
+    (advanced(DERISK_MODE, "oldest"), 78.0, 130.0, 131.0, "1", (0,), "11"),
+    (advanced(DERISK_MODE, "keep_latest"), 150.0, 160.0, 168.0, "2", (2, 1, 0), "10"),
+    (advanced(DERISK_MODE, "all"), 150.0, 160.0, 168.0, "6", (3, 2, 1, 0), "6"),
   ],
   indirect=["derisk_config"],
-  ids=["oldest", "keep-latest"],
+  ids=["oldest-before-average", "average-before-oldest", "keep-latest", "all"],
 )
-def test_selected_modes_trigger_from_full_queue_average_not_subset_or_leverage(
-  entry_derisk_bot, v4_case, amount, selected, remainder
+def test_short_derisk_uses_strict_unleveraged_loss_from_mode_price(
+  entry_derisk_bot, v4_case, latest_price, hold_rate, trigger_rate, amount, selected, remainder
 ):
   bot, clock = entry_derisk_bot
-  _, trade, _ = v4_case
+  strategy, trade, _ = v4_case
+  strategy.system_v4_grind_1_derisk_futures = -0.30
+  # The oldest sell limit filled at 100, not its requested price.
+  trade.orders[-1].price = trade.orders[-1].ft_price = 98.0
   entry_ids = [trade.orders[-1].id]
-  for size, price in ((0.5, 48.0), (0.5, 88.0), (4.0, 150.0)):
+  for size, price in ((0.5, 48.0), (0.5, 88.0), (4.0, latest_price)):
     funding.fill(trade, trade.entry_side, size, price, "grind_1_entry")
     entry_ids.append(trade.orders[-1].id)
   originals = entry.entry_records(trade)
   entry.assert_holdings(bot, trade, "12")
 
-  # All four average 128; the older three average 84 and the oldest is 100.
-  # At 140 the full queue is only a 9.4% short loss, whereas the selected subset
-  # (and a leveraged PnL) breaches 22%.
-  set_short_rate(bot, trade, 140.0)
+  # Oldest holds at exactly 30% and triggers at 31%, whether the queue
+  # averages 128 (barely losing) or 80 (already well past the threshold).
+  # Both aggregate modes hold at 25% loss on 128 despite leverage and the
+  # older three averaging just 84. At 168 the full queue loses 31.25%.
+  set_short_rate(bot, trade, hold_rate)
   assert_no_adjustment(bot, trade)
   entry.assert_holdings(bot, trade, "12")
 
-  set_short_rate(bot, trade, 160.0)
+  set_short_rate(bot, trade, trigger_rate)
   order = entry.request_exit(bot, trade, amount, tag_for(1, "derisk", entry_ids, selected))
   entry.settle_exit(bot, trade, order, clock)
   entry.assert_holdings(bot, trade, remainder)
@@ -224,7 +234,7 @@ def test_cancelled_selected_derisk_retries_actual_remainder_after_trigger_loss(
     entry_ids.append(trade.orders[-1].id)
   originals = entry.entry_records(trade)
   tag = tag_for(1, "derisk", entry_ids, selected)
-  set_short_rate(bot, trade, 160.0)
+  set_short_rate(bot, trade, 176.0)
   first = entry.request_exit(bot, trade, amount, tag)
   first_id = first.id
   entry.settle_reported_fill(bot, trade, first, clock, 0.5, remaining, "canceled")
@@ -234,8 +244,8 @@ def test_cancelled_selected_derisk_retries_actual_remainder_after_trigger_loss(
   entry.assert_coins(cancelled.safe_filled, "0.5")
   entry.assert_coins(cancelled.safe_remaining, str(remaining))
 
-  # At 128 the original average 130 no longer breaches 22%; recovery still owns
-  # the callback with the latest actual same-tag remainder, not a reselection.
+  # At 128 neither the oldest (100) nor the queue (130) triggers. Recovery
+  # still owns the callback with the actual same-tag remainder, not a reselection.
   set_short_rate(bot, trade, 128.0)
   retry = entry.request_exit(bot, trade, str(remaining), tag)
   entry.settle_exit(bot, trade, retry, clock)
@@ -243,8 +253,8 @@ def test_cancelled_selected_derisk_retries_actual_remainder_after_trigger_loss(
   trade = entry.reload_trade(trade)
   assert entry.entry_records(trade) == originals
 
-  # Unselected IDs survive the partial history: oldest later de-risks 0.5@64 from
-  # the remaining 160 average; keep_latest's 0.5@256 keeper exits in short profit.
+  # At 200 the next oldest (64) triggers despite only a 25% loss on the
+  # remaining average (160); keep_latest's 0.5@256 keeper exits in short profit.
   rate, next_selected, reason, next_amount, remainder = follow_up
   set_short_rate(bot, trade, rate)
   order = entry.request_exit(bot, trade, next_amount, tag_for(1, reason, entry_ids, next_selected))
@@ -282,12 +292,12 @@ def test_selected_subset_is_never_clipped_into_the_quote_reserve(
     funding.fill(trade, trade.entry_side, size, 100.0, "grind_1_entry")
     entry_ids.append(trade.orders[-1].id)
   originals = entry.entry_records(trade)
-  set_short_rate(bot, trade, 128.0)
+  set_short_rate(bot, trade, 144.0)
   entry.assert_holdings(bot, trade, "1.546875")
 
-  # The 1.5 keep_latest subset would leave 0.046875 coins (6 USDT), below the
+  # The 1.5 keep_latest subset would leave 0.046875 coins (6.75 USDT), below the
   # native 1.55*5 reserve. Clipping it would tag IDs that were not fully bought
-  # back, so the subset is blocked; the 1-coin oldest leaves 70 USDT.
+  # back, so the subset is blocked; the 1-coin oldest leaves 78.75 USDT.
   if expected is None:
     assert_no_adjustment(bot, trade)
   else:
