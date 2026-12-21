@@ -32,13 +32,13 @@ Effective risk management is essential when deploying the NostalgiaForInfinityX8
 
 These values are configured via parameters such as `stop_threshold_spot`, `stop_threshold_futures`, and mode-specific variants like `stop_threshold_rapid_spot`.
 
-**Portfolio Diversification**: To reduce correlation risk, the strategy should be applied across a diversified set of 40–80 uncorrelated cryptocurrency pairs. Stablecoin-denominated pairs (e.g., USDT, USDC) are preferred over BTC or ETH pairs to minimize exposure to broad market swings. The volume-based pairlist (e.g., `pairlist-volume-binance-usdt.json`) helps maintain a dynamic, high-liquidity universe of assets.
+**Portfolio Diversification**: To reduce correlation risk, the strategy should be applied across a diversified set of 80–100 uncorrelated cryptocurrency pairs. Stablecoin-denominated pairs (e.g., USDT, USDC) are preferred over BTC or ETH pairs to minimize exposure to broad market swings. The volume-based pairlist (e.g., `pairlist-volume-binance-usdt.json`) helps maintain a dynamic, high-liquidity universe of assets.
 
 ```mermaid
 flowchart TD
 A["Start Trading"] --> B["Limit Risk to 1-2% Per Trade"]
 B --> C["Apply Mode-Specific Stop-Loss Thresholds"]
-C --> D["Diversify Across 40-80 Uncorrelated Pairs"]
+C --> D["Diversify Across 80–100 Uncorrelated Pairs"]
 D --> E["Prefer Stablecoin-Denominated Pairs"]
 E --> F["Avoid Leveraged Tokens via Blacklist"]
 F --> G["Monitor Portfolio Exposure"]

@@ -272,7 +272,7 @@ The repository includes a comprehensive backtesting infrastructure with shell sc
 - `backtesting-analysis.sh`: Analyzes backtesting results
 
 The backtesting duration scales with the number of pairs and historical data length. For optimal performance:
-- Use volume-based pair lists (e.g., `pairlist-volume-binance-usdt.json`) which typically contain 40-80 pairs
+- Use a volume-based pair list (e.g., `pairlist-volume-binance-usdt.json`) with a target of 80–100 pairs
 - Limit the historical data period to the minimum necessary for indicator warm-up (startup_candle_count is 800 for most exchanges)
 - Use the provided parallel execution scripts to distribute tests across multiple cores
 
@@ -284,7 +284,7 @@ The memory footprint of the strategy is primarily determined by:
 - The number of indicators calculated
 
 Memory optimization strategies include:
-- Using smaller pair lists (40-80 pairs recommended)
+- Using the lower end of the recommended range of 80–100 pairs
 - Reducing the startup_candle_count when possible
 - Implementing data pruning for older candles that are no longer needed
 - Using efficient data types for indicator storage
@@ -367,6 +367,6 @@ When experiencing performance issues with the NostalgiaForInfinityX8 strategy, c
 ## Conclusion
 The NostalgiaForInfinityX8 strategy is a sophisticated trading system with comprehensive features for different market conditions. While powerful, it presents significant performance challenges when scaling to large pair lists due to its extensive indicator calculations across multiple timeframes.
 
-The key to successful deployment lies in careful configuration and optimization. Using the recommended pair list size of 40-80 pairs, leveraging the parallel backtesting infrastructure, and implementing the suggested performance optimizations can ensure the strategy operates efficiently in both backtesting and live trading environments.
+The key to successful deployment lies in careful configuration and optimization. Using the recommended pair list size of 80–100 pairs, leveraging the parallel backtesting infrastructure, and implementing the suggested performance optimizations can ensure the strategy operates efficiently in both backtesting and live trading environments.
 
 Future improvements could include more sophisticated caching mechanisms, dynamic indicator loading based on market conditions, and enhanced parallel processing capabilities to further improve scalability and performance.

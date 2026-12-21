@@ -33,7 +33,7 @@ Trading strategy for the [Freqtrade](https://www.freqtrade.io) crypto bot. For b
 
 For optimal performance, suggested to use between 6 and 12 open trades, with unlimited stake.
 
-A pairlist with 40 to 80 pairs. Volume pairlist works well.
+Use a pairlist with 80 to 100 pairs. A volume-based pairlist works well.
 
 Prefer stable coin (USDT, USDC etc) pairs, instead of BTC or ETH pairs.
 

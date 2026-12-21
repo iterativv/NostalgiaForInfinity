@@ -174,8 +174,8 @@ def test_grind_five_liquidation_routes_obey_gate(rescue_case, enabled, move):
   setattr(strategy, SETTING, enabled)
   strategy.system_v4_grind_5_enable = True
   add_order(trade, trade.exit_side, "exit_normal", 8.0)
-  trade.liquidation_price = 120.0 if trade.is_short else 80.0
   rate = 100.0 * (1 + move if trade.is_short else 1 - move)
+  trade.liquidation_price = rate / (0.96 if trade.is_short else 1.04)
 
   result = adjust(rescue_case, rate)
 

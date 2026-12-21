@@ -173,6 +173,31 @@ def reload_trade(trade):
   return reloaded
 
 
+@pytest.mark.parametrize("level", [1])
+@pytest.mark.parametrize("v4_case", [(False, 3.0), (True, 3.0)], indirect=True, ids=["long", "short"])
+def test_worst_grind_near_liquidation_settles_once_across_reload(entry_derisk_bot, v4_case):
+  bot, clock = entry_derisk_bot
+  strategy, trade, _ = v4_case
+  strategy.derisk_enable = True
+  for index in range(1, 5):
+    setattr(strategy, f"system_v4_derisk_level_{index}_enable", False)
+  funding.fill(trade, trade.entry_side, 1.25, 97.0 if trade.is_short else 103.0, "grind_4_entry")
+  worst_id = trade.orders[-1].id
+  funding.fill(trade, trade.entry_side, 1.0, 100.0, "grind_4_entry")
+  funding.fill(trade, trade.entry_side, 1.0, 100.0, "grind_2_entry")
+  trade.liquidation_price = 110.0 if trade.is_short else 90.0
+  bot.exchange.get_liquidation_price.return_value = trade.liquidation_price
+  quantity.set_rate(bot, trade, 106.0 if trade.is_short else 94.0)
+  assert_holdings(bot, trade, "10.25")
+  order = request_exit(bot, trade, "1.25", f"grind_4_derisk {worst_id}")
+  settle_exit(bot, trade, order, clock)
+  trade = reload_trade(trade)
+  assert_holdings(bot, trade, "9")
+  bot.check_and_call_adjust_trade_position(trade)
+  bot.exchange.create_order.assert_called_once()
+  assert not trade.has_open_orders
+
+
 @pytest.mark.parametrize("v4_case", LONG_CASES, indirect=True, ids=["spot", "futures-long"])
 def test_two_derisks_then_remaining_group_profit_survive_settlement_and_reload(entry_derisk_bot, v4_case, level):
   bot, clock = entry_derisk_bot
