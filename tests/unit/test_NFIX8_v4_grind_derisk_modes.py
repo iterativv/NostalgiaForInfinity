@@ -182,26 +182,30 @@ def test_keep_latest_singleton_exits_its_one_native_entry(entry_derisk_bot, v4_c
   indirect=["derisk_config"],
   ids=["all", "oldest", "keep-latest"],
 )
-def test_every_mode_triggers_from_all_four_entries_not_sold_subset_or_leverage(
+def test_only_oldest_uses_individual_loss_instead_of_queue_average(
   entry_derisk_bot, v4_case, amount, selected, remainder
 ):
   bot, clock = entry_derisk_bot
   _, trade, _ = v4_case
   orders = [trade.orders[-1]]
-  for size, price in ((0.5, 512.0), (0.5, 128.0), (4.0, 48.0)):
+  for size, price in ((0.5, 512.0), (0.5, 128.0), (4.0, 30.0)):
     funding.fill(trade, trade.entry_side, size, price, "grind_1_entry")
     orders.append(trade.orders[-1])
   originals = entry.entry_records(trade)
   entry.assert_holdings(bot, trade, "12")
 
-  # All four average102; the older three average210. At96 the whole
-  # queue is only -5.88%, whereas the sold subset (and 4x PnL) breaches -22%.
-  quantity.set_rate(bot, trade, 96.0)
+  # The whole queue averages 90, the older three 210. At 80 only the
+  # older subset and leveraged losses would trigger a de-risk.
+  quantity.set_rate(bot, trade, 80.0)
   assert_no_adjustment(bot, trade)
   entry.assert_holdings(bot, trade, "12")
   assert entry.entry_records(trade) == originals
 
+  # At 64 the oldest is down 36%, but the full queue is down only 28.9%.
   quantity.set_rate(bot, trade, 64.0)
+  if selected != (0,):
+    assert_no_adjustment(bot, trade)
+    quantity.set_rate(bot, trade, 56.0)
   tag = "grind_1_derisk " + " ".join(str(orders[index].id) for index in selected)
   order = entry.request_exit(bot, trade, amount, tag)
   entry.settle_exit(bot, trade, order, clock)

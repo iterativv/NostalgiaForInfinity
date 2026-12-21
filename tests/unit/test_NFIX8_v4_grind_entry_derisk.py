@@ -55,7 +55,7 @@ def entry_derisk_bot(quantity_bot, v4_case, level, mocker, tmp_path, derisk_conf
     setattr(strategy, f"system_v4_grind_{queue}_use_derisk", queue == level)
     for market in ("spot", "futures"):
       # The funding owner deliberately lowers these settings. Restore the
-      # actual queue-average policy instead of inheriting its -10% trigger.
+      # actual level settings instead of inheriting its -10% trigger.
       for field in ("stakes", "thresholds", "derisk", "profit_threshold"):
         name = f"system_v4_grind_{queue}_{field}_{market}"
         setattr(strategy, name, getattr(type(strategy), name))
@@ -265,28 +265,29 @@ def test_two_derisks_then_remaining_group_profit_survive_settlement_and_reload(e
 
 
 @pytest.mark.parametrize("v4_case", LONG_CASES, indirect=True, ids=["spot", "futures-long"])
-def test_native_queue_average_triggers_oldest_even_when_that_entry_is_profitable(entry_derisk_bot, v4_case, level):
+def test_oldest_requires_its_own_loss_beyond_the_threshold(entry_derisk_bot, v4_case, level):
   bot, clock = entry_derisk_bot
-  _, trade, _ = v4_case
+  strategy, trade, _ = v4_case
+  market = "futures" if strategy.is_futures_mode else "spot"
+  setattr(strategy, f"system_v4_grind_{level}_derisk_{market}", -0.25)
   oldest_id = trade.orders[-1].id
   funding.fill(trade, trade.entry_side, 0.5, 512.0, f"grind_{level}_entry")
   funding.fill(trade, trade.entry_side, 0.5, 64.0, f"grind_{level}_entry")
   originals = entry_records(trade)
   assert_holdings(bot, trade, "8")
 
-  # Raw queue average is194: at160 only the512 fill breaches -22%.
-  # A per-entry scan would act, but the actual native queue trigger does not.
-  quantity.set_rate(bot, trade, 160.0)
+  # At 160 only the 512 fill breaches; at 128 the queue average of 194
+  # also breaches. At 75 the oldest 100 fill is exactly at its limit.
   before = len(trade.orders)
-  bot.check_and_call_adjust_trade_position(trade)
-  bot.execute_entry.assert_not_called()
-  assert len(trade.orders) == before
-  assert_holdings(bot, trade, "8")
-  assert entry_records(trade) == originals
+  for rate in (160.0, 128.0, 75.0):
+    quantity.set_rate(bot, trade, rate)
+    bot.check_and_call_adjust_trade_position(trade)
+    bot.execute_entry.assert_not_called()
+    assert len(trade.orders) == before
+    assert_holdings(bot, trade, "8")
+    assert entry_records(trade) == originals
 
-  # At128 the queue breaches -22%, although the oldest100 fill is +28%.
-  # Selecting the512 fill or requiring individual loss changes native policy.
-  quantity.set_rate(bot, trade, 128.0)
+  quantity.set_rate(bot, trade, 74.0)
   order = request_exit(bot, trade, "1", f"grind_{level}_derisk {oldest_id}")
   settle_exit(bot, trade, order, clock)
   assert_holdings(bot, trade, "7")
@@ -311,7 +312,8 @@ def test_failed_oldest_minimum_never_selects_a_newer_entry(
   oldest = trade.orders[-1]
   # Model fully-filled admissions, not partially-filled exit allocation.
   oldest.amount = oldest.ft_amount = oldest.filled = oldest_amount
-  oldest.cost = oldest_amount * 100.0
+  oldest.price = oldest.average = oldest.ft_price = 256.0
+  oldest.cost = oldest_amount * 256.0
   trade.recalc_trade_from_orders()
   funding.fill(trade, trade.entry_side, next_amount, 512.0, f"grind_{level}_entry")
   funding.fill(trade, trade.entry_side, 1.0, 64.0, f"grind_{level}_entry")
@@ -386,8 +388,8 @@ def test_fully_filled_native_tag_omits_only_its_named_id(entry_derisk_bot, v4_ca
   assert_holdings(bot, trade, "7.5")
   trade = reload_trade(trade)
 
-  # Remaining raw queue is1@100 +0.5@64, average88. At64 it de-risks
-  # the still-open oldest ID; a tag-as-history-cutoff loses that inventory.
+  # At 64 the remaining average of 88 has not breached -30%, but the
+  # still-open oldest fill at 100 has. A history cutoff loses that ID.
   quantity.set_rate(bot, trade, 64.0)
   order = request_exit(bot, trade, "1", f"grind_{level}_derisk {oldest_id}")
   settle_exit(bot, trade, order, clock)
@@ -496,22 +498,24 @@ def test_cancelled_selected_exit_retries_physical_remainder_before_trigger_reche
   assert_coins(cancelled.safe_filled, "0.4")
   assert_coins(cancelled.safe_remaining, "0.6")
 
-  # At128 the original queue average130 no longer meets -22%. Recovery
-  # still owns the callback and retains the complete original native tag.
+  # At 128 the original 100 fill is profitable, but recovery still owns
+  # the callback ahead of the next 256 fill and retains the original tag.
   quantity.set_rate(bot, trade, 128.0)
   retry = request_exit(bot, trade, "0.6", tag)
   assert_coins(trade.amount, "7.6")
   settle_exit(bot, trade, retry, clock)
   assert_holdings(bot, trade, "7")
   trade = reload_trade(trade)
+
+  # At the same rate the new oldest is down 50%, the remaining queue only 20%.
+  next_exit = request_exit(bot, trade, "0.5", f"grind_1_derisk {next_id}")
+  settle_exit(bot, trade, next_exit, clock)
+  assert_holdings(bot, trade, "6.5")
+  trade = reload_trade(trade)
+  quantity.set_rate(bot, trade, 64.0)
   before = len(trade.orders)
   bot.check_and_call_adjust_trade_position(trade)
   assert len(trade.orders) == before
-  assert_holdings(bot, trade, "7")
-
-  quantity.set_rate(bot, trade, 64.0)
-  next_exit = request_exit(bot, trade, "0.5", f"grind_1_derisk {next_id}")
-  settle_exit(bot, trade, next_exit, clock)
   assert_holdings(bot, trade, "6.5")
   assert entry_records(trade) == originals
 
