@@ -1971,6 +1971,17 @@ class NostalgiaForInfinityX8(IStrategy):
     oldest_rate = grind_orders[-1].safe_price
     return (exit_rate - oldest_rate) / oldest_rate
 
+  @staticmethod
+  def _oldest_grind_profit(trade: Trade, entry: Order, exit_rate: float, sell_amount: float) -> tuple[float, float]:
+    # Use the proposed reduction, net of spot base fees and any minimum-stake reserve.
+    quantity = sell_amount * trade.leverage / exit_rate
+    entry_rate = entry.safe_price
+    direction = -1 if trade.is_short else 1
+    # Match V4 grind reporting: raw price move and close-fee adjusted stake value.
+    profit_rate = direction * (exit_rate - entry_rate) / entry_rate
+    profit_stake = direction * quantity * (exit_rate * (1 - trade.fee_close) - entry_rate)
+    return profit_rate, profit_stake
+
   def _grind_entry_before_derisk(
     self,
     is_short: bool,
@@ -49798,13 +49809,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_1_orders, grind_1_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_1_current_open_rate > 0.0:
-          grind_profit = (
-            ((exit_rate - grind_1_current_open_rate) / grind_1_current_open_rate)
-            if grind_1_is_exit_found
-            else profit_ratio
-          )
+        if self.system_v4_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = grind_1_current_grind_profit_rate if grind_1_is_exit_found else profit_ratio
+          grind_profit_stake = grind_1_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49816,13 +49825,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_1_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_1_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_1_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_1_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_1_derisk"
         for grind_entry in grind_orders:
@@ -49936,13 +49945,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_2_orders, grind_2_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_2_current_open_rate > 0.0:
-          grind_profit = (
-            ((exit_rate - grind_2_current_open_rate) / grind_2_current_open_rate)
-            if grind_2_is_exit_found
-            else profit_ratio
-          )
+        if self.system_v4_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = grind_2_current_grind_profit_rate if grind_2_is_exit_found else profit_ratio
+          grind_profit_stake = grind_2_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49954,13 +49961,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_2_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_2_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_2_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_2_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_2_derisk"
         for grind_entry in grind_orders:
@@ -50074,13 +50081,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_3_orders, grind_3_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_3_current_open_rate > 0.0:
-          grind_profit = (
-            ((exit_rate - grind_3_current_open_rate) / grind_3_current_open_rate)
-            if grind_3_is_exit_found
-            else profit_ratio
-          )
+        if self.system_v4_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = grind_3_current_grind_profit_rate if grind_3_is_exit_found else profit_ratio
+          grind_profit_stake = grind_3_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50092,13 +50097,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_3_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_3_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_3_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_3_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_3_derisk"
         for grind_entry in grind_orders:
@@ -50214,13 +50219,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_4_orders, grind_4_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_4_current_open_rate > 0.0:
-          grind_profit = (
-            ((exit_rate - grind_4_current_open_rate) / grind_4_current_open_rate)
-            if grind_4_is_exit_found
-            else profit_ratio
-          )
+        if self.system_v4_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = grind_4_current_grind_profit_rate if grind_4_is_exit_found else profit_ratio
+          grind_profit_stake = grind_4_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50232,13 +50235,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_4_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_4_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_4_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_4_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_4_derisk"
         for grind_entry in grind_orders:
@@ -50356,13 +50359,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_5_orders, grind_5_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_5_current_open_rate > 0.0:
-          grind_profit = (
-            ((exit_rate - grind_5_current_open_rate) / grind_5_current_open_rate)
-            if grind_5_is_exit_found
-            else profit_ratio
-          )
+        if self.system_v4_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = grind_5_current_grind_profit_rate if grind_5_is_exit_found else profit_ratio
+          grind_profit_stake = grind_5_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50374,13 +50375,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_5_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_5_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_5_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_5_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount:{stake_fmt}} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_5_derisk"
         for grind_entry in grind_orders:
@@ -64538,13 +64539,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_1_orders, grind_1_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_1_current_open_rate > 0.0:
-          grind_profit = (
-            -((exit_rate - grind_1_current_open_rate) / grind_1_current_open_rate)
-            if grind_1_is_exit_found
-            else profit_ratio
-          )
+        if short_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = -grind_1_current_grind_profit_rate if grind_1_is_exit_found else profit_ratio
+          grind_profit_stake = grind_1_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64556,13 +64555,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_1_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_1_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_1_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_1_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_1_derisk"
         for grind_entry in grind_orders:
@@ -64650,13 +64649,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_2_orders, grind_2_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_2_current_open_rate > 0.0:
-          grind_profit = (
-            -((exit_rate - grind_2_current_open_rate) / grind_2_current_open_rate)
-            if grind_2_is_exit_found
-            else profit_ratio
-          )
+        if short_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = -grind_2_current_grind_profit_rate if grind_2_is_exit_found else profit_ratio
+          grind_profit_stake = grind_2_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64668,13 +64665,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_2_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_2_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_2_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_2_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_2_derisk"
         for grind_entry in grind_orders:
@@ -64762,13 +64759,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_3_orders, grind_3_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_3_current_open_rate > 0.0:
-          grind_profit = (
-            -((exit_rate - grind_3_current_open_rate) / grind_3_current_open_rate)
-            if grind_3_is_exit_found
-            else profit_ratio
-          )
+        if short_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = -grind_3_current_grind_profit_rate if grind_3_is_exit_found else profit_ratio
+          grind_profit_stake = grind_3_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64780,13 +64775,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_3_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_3_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_3_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_3_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_3_derisk"
         for grind_entry in grind_orders:
@@ -64876,13 +64871,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_4_orders, grind_4_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_4_current_open_rate > 0.0:
-          grind_profit = (
-            -((exit_rate - grind_4_current_open_rate) / grind_4_current_open_rate)
-            if grind_4_is_exit_found
-            else profit_ratio
-          )
+        if short_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = -grind_4_current_grind_profit_rate if grind_4_is_exit_found else profit_ratio
+          grind_profit_stake = grind_4_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64894,13 +64887,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_4_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_4_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_4_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_4_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_4_derisk"
         for grind_entry in grind_orders:
@@ -64992,13 +64985,11 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_5_orders, grind_5_total_amount
       )
       if ft_sell_amount > 0.0:
-        grind_profit = 0.0
-        if grind_5_current_open_rate > 0.0:
-          grind_profit = (
-            -((exit_rate - grind_5_current_open_rate) / grind_5_current_open_rate)
-            if grind_5_is_exit_found
-            else profit_ratio
-          )
+        if short_grind_derisk_mode == "oldest":
+          grind_profit, grind_profit_stake = self._oldest_grind_profit(trade, grind_orders[0], exit_rate, sell_amount)
+        else:
+          grind_profit = -grind_5_current_grind_profit_rate if grind_5_is_exit_found else profit_ratio
+          grind_profit_stake = grind_5_current_grind_profit_stake
         if send_notifications:
           send_msg(
             notification_msg(
@@ -65010,13 +65001,13 @@ class NostalgiaForInfinityX8(IStrategy):
               profit_stake=profit_stake,
               profit_ratio=profit_ratio,
               stake_currency=stake_currency,
-              grind_profit_stake=grind_5_current_grind_profit_stake,
+              grind_profit_stake=grind_profit_stake,
               grind_profit_pct=grind_profit,
               coin_amount=grind_amount,
             )
           )
         log.info(
-          f"Grinding de-risk (grind_5_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_5_current_grind_profit_stake:{stake_fmt}} {stake_currency})"
+          f"Grinding de-risk (grind_5_derisk) [{current_time}] [{trade_pair}] | Rate: {exit_rate} | Stake amount: {sell_amount:{stake_fmt}} | Coin amount: {grind_amount} | Profit (stake): {profit_stake:{stake_fmt}} | Profit: {(profit_ratio * 100.0):.2f}% | Grind profit: {(grind_profit * 100.0):.2f}% ({grind_profit_stake:{stake_fmt}} {stake_currency})"
         )
         order_tag = "grind_5_derisk"
         for grind_entry in grind_orders:
