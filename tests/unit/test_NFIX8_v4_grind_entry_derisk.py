@@ -268,7 +268,8 @@ def test_oldest_derisk_reports_selected_fill_profit(entry_derisk_bot, v4_case, l
   bot, _ = entry_derisk_bot
   strategy, trade, rate = v4_case
   market = "futures" if strategy.is_futures_mode else "spot"
-  setattr(strategy, f"system_v4_grind_{level}_derisk_{market}", -0.10)
+  # The profitable add leaves the queue down 10/96 long or 6/108 short.
+  setattr(strategy, f"system_v4_grind_{level}_derisk_{market}", -0.05)
   oldest = trade.orders[-1]
   oldest.amount = oldest.ft_amount = oldest.filled = 1.5
   oldest.cost = 150.0
@@ -290,7 +291,7 @@ def test_oldest_derisk_reports_selected_fill_profit(entry_derisk_bot, v4_case, l
 
 
 @pytest.mark.parametrize("v4_case", LONG_CASES, indirect=True, ids=["spot", "futures-long"])
-def test_oldest_requires_its_own_loss_beyond_the_threshold(entry_derisk_bot, v4_case, level):
+def test_queue_loss_can_derisk_a_profitable_oldest_fill(entry_derisk_bot, v4_case, level):
   bot, clock = entry_derisk_bot
   strategy, trade, _ = v4_case
   market = "futures" if strategy.is_futures_mode else "spot"
@@ -301,10 +302,10 @@ def test_oldest_requires_its_own_loss_beyond_the_threshold(entry_derisk_bot, v4_
   originals = entry_records(trade)
   assert_holdings(bot, trade, "8")
 
-  # At 160 only the 512 fill breaches; at 128 the queue average of 194
-  # also breaches. At 75 the oldest 100 fill is exactly at its limit.
+  # Only the 512 fill breaches at 160. At 145.5 the quantity-weighted
+  # average of 194 is exactly at -25%, so neither rate triggers.
   before = len(trade.orders)
-  for rate in (160.0, 128.0, 75.0):
+  for rate in (160.0, 145.5):
     quantity.set_rate(bot, trade, rate)
     bot.check_and_call_adjust_trade_position(trade)
     bot.execute_entry.assert_not_called()
@@ -312,7 +313,8 @@ def test_oldest_requires_its_own_loss_beyond_the_threshold(entry_derisk_bot, v4_
     assert_holdings(bot, trade, "8")
     assert entry_records(trade) == originals
 
-  quantity.set_rate(bot, trade, 74.0)
+  # The queue now breaches even though the oldest 100 fill is profitable.
+  quantity.set_rate(bot, trade, 128.0)
   order = request_exit(bot, trade, "1", f"grind_{level}_derisk {oldest_id}")
   settle_exit(bot, trade, order, clock)
   assert_holdings(bot, trade, "7")
@@ -392,7 +394,9 @@ def test_selected_entry_owns_only_its_net_base_fee_inventory(entry_derisk_bot, v
 @pytest.mark.parametrize("reason", ["exit", "derisk"])
 def test_fully_filled_native_tag_omits_only_its_named_id(entry_derisk_bot, v4_case, level, reason):
   bot, clock = entry_derisk_bot
-  _, trade, _ = v4_case
+  strategy, trade, _ = v4_case
+  market = "futures" if strategy.is_futures_mode else "spot"
+  setattr(strategy, f"system_v4_grind_{level}_derisk_{market}", -0.30)
   oldest_id = trade.orders[-1].id
   funding.fill(trade, trade.entry_side, 0.5, 256.0, f"grind_{level}_entry")
   middle_id = trade.orders[-1].id
@@ -413,9 +417,15 @@ def test_fully_filled_native_tag_omits_only_its_named_id(entry_derisk_bot, v4_ca
   assert_holdings(bot, trade, "7.5")
   trade = reload_trade(trade)
 
-  # At 64 the remaining average of 88 has not breached -30%, but the
-  # still-open oldest fill at 100 has. A history cutoff loses that ID.
+  # At 64 neither the retired 256 fill nor the oldest's individual loss
+  # may trigger. The open average of 88 breaches -30% at 56.
   quantity.set_rate(bot, trade, 64.0)
+  before = len(trade.orders)
+  bot.check_and_call_adjust_trade_position(trade)
+  bot.execute_entry.assert_not_called()
+  assert len(trade.orders) == before
+  assert_holdings(bot, trade, "7.5")
+  quantity.set_rate(bot, trade, 56.0)
   order = request_exit(bot, trade, "1", f"grind_{level}_derisk {oldest_id}")
   settle_exit(bot, trade, order, clock)
   assert_holdings(bot, trade, "6.5")
@@ -506,7 +516,9 @@ def settle_reported_fill(bot, trade, order, clock, filled, remaining=0.0, status
 @pytest.mark.parametrize("v4_case", LONG_CASES, indirect=True, ids=["spot", "futures-long"])
 def test_cancelled_selected_exit_retries_physical_remainder_before_trigger_recheck(entry_derisk_bot, v4_case):
   bot, clock = entry_derisk_bot
-  _, trade, _ = v4_case
+  strategy, trade, _ = v4_case
+  market = "futures" if strategy.is_futures_mode else "spot"
+  setattr(strategy, f"system_v4_grind_1_derisk_{market}", -0.30)
   oldest_id = trade.orders[-1].id
   funding.fill(trade, trade.entry_side, 0.5, 256.0, "grind_1_entry")
   next_id = trade.orders[-1].id
@@ -532,7 +544,15 @@ def test_cancelled_selected_exit_retries_physical_remainder_before_trigger_reche
   assert_holdings(bot, trade, "7")
   trade = reload_trade(trade)
 
-  # At the same rate the new oldest is down 50%, the remaining queue only 20%.
+  # At 128 the new oldest is down 50%, but the remaining queue only 20%.
+  before = len(trade.orders)
+  bot.check_and_call_adjust_trade_position(trade)
+  bot.execute_entry.assert_not_called()
+  assert len(trade.orders) == before
+  assert_holdings(bot, trade, "7")
+
+  # At 96 the open average of 160 breaches -30%; the original 130 would not.
+  quantity.set_rate(bot, trade, 96.0)
   next_exit = request_exit(bot, trade, "0.5", f"grind_1_derisk {next_id}")
   settle_exit(bot, trade, next_exit, clock)
   assert_holdings(bot, trade, "6.5")

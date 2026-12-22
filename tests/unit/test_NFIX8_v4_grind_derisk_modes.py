@@ -182,11 +182,11 @@ def test_keep_latest_singleton_exits_its_one_native_entry(entry_derisk_bot, v4_c
   indirect=["derisk_config"],
   ids=["all", "oldest", "keep-latest"],
 )
-def test_only_oldest_uses_individual_loss_instead_of_queue_average(
-  entry_derisk_bot, v4_case, amount, selected, remainder
-):
+def test_all_modes_use_full_queue_average_after_add(entry_derisk_bot, v4_case, amount, selected, remainder):
   bot, clock = entry_derisk_bot
-  _, trade, _ = v4_case
+  strategy, trade, _ = v4_case
+  market = "futures" if strategy.is_futures_mode else "spot"
+  setattr(strategy, f"system_v4_grind_1_derisk_{market}", -0.30)
   orders = [trade.orders[-1]]
   for size, price in ((0.5, 512.0), (0.5, 128.0), (4.0, 30.0)):
     funding.fill(trade, trade.entry_side, size, price, "grind_1_entry")
@@ -201,11 +201,15 @@ def test_only_oldest_uses_individual_loss_instead_of_queue_average(
   entry.assert_holdings(bot, trade, "12")
   assert entry.entry_records(trade) == originals
 
-  # At 64 the oldest is down 36%, but the full queue is down only 28.9%.
-  quantity.set_rate(bot, trade, 64.0)
-  if selected != (0,):
+  # The 4@30 add keeps the queue above its limit at 64 despite the oldest
+  # losing 36%. At 63 the queue is exactly at -30%, not beyond it.
+  for rate in (64.0, 63.0):
+    quantity.set_rate(bot, trade, rate)
     assert_no_adjustment(bot, trade)
-    quantity.set_rate(bot, trade, 56.0)
+    entry.assert_holdings(bot, trade, "12")
+    assert entry.entry_records(trade) == originals
+
+  quantity.set_rate(bot, trade, 56.0)
   tag = "grind_1_derisk " + " ".join(str(orders[index].id) for index in selected)
   order = entry.request_exit(bot, trade, amount, tag)
   entry.settle_exit(bot, trade, order, clock)
