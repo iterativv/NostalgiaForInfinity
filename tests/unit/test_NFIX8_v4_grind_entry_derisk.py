@@ -264,6 +264,31 @@ def test_two_derisks_then_remaining_group_profit_survive_settlement_and_reload(e
   assert_holdings(bot, trade, "6.125")
 
 
+def test_oldest_derisk_reports_selected_fill_profit(entry_derisk_bot, v4_case, level, caplog):
+  bot, _ = entry_derisk_bot
+  strategy, trade, rate = v4_case
+  market = "futures" if strategy.is_futures_mode else "spot"
+  setattr(strategy, f"system_v4_grind_{level}_derisk_{market}", -0.10)
+  oldest = trade.orders[-1]
+  oldest.amount = oldest.ft_amount = oldest.filled = 1.5
+  oldest.cost = 150.0
+  trade.recalc_trade_from_orders()
+  funding.fill(trade, trade.entry_side, 0.5, 132.0 if trade.is_short else 84.0, f"grind_{level}_entry")
+  quantity.set_rate(bot, trade, rate)
+
+  tag = f"grind_{level}_derisk"
+  with caplog.at_level(logging.INFO):
+    request_exit(bot, trade, "1.5", f"{tag} {oldest.id}")
+
+  # Only the oldest 1.5 coins at 100 lose 14% at 86 long or 114 short; the newer fill is profitable.
+  (log_line,) = (line for line in caplog.messages if f"Grinding de-risk ({tag})" in line)
+  assert "Grind profit: -14.00% (-21.000 USDT)" in log_line
+  strategy.dp.send_msg.assert_called_once()
+  message = strategy.dp.send_msg.call_args.args[0]
+  assert "Grind profit (percent):** `-14.00%`" in message
+  assert "Grind profit (stake):** `-21.00 USDT`" in message
+
+
 @pytest.mark.parametrize("v4_case", LONG_CASES, indirect=True, ids=["spot", "futures-long"])
 def test_oldest_requires_its_own_loss_beyond_the_threshold(entry_derisk_bot, v4_case, level):
   bot, clock = entry_derisk_bot
