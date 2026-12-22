@@ -50932,6 +50932,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_stochrsi_k < 30.0)
       and (last_stochrsi_k_15m < 30.0)
       and ((last_rsi_3_1h > 30.0) or (last_stochrsi_k_1h < 80.0))
+      and ((last_rsi_3_4h > 20.0) or (last_rsi_3_1d > 20.0) or (last_roc_9_1d > -10.0))
       and ((last_rsi_3_4h > 30.0) or (last_stochrsi_k_4h < 80.0))
       and ((last_rsi_3_1d > 30.0) or (last_stochrsi_k_1d < 80.0))
     ):
