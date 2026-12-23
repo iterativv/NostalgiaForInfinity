@@ -26710,6 +26710,8 @@ class NostalgiaForInfinityX8(IStrategy):
             & ((rsi_3_1h_gt_45) | (rsi_3_4h_gt_45) | (aroonu_14_15m_lt_60))
             # 1h & 4h & 1d down move, 1h high
             & ((rsi_3_1h_gt_50) | (rsi_3_4h_gt_50) | (rsi_3_1d_gt_50) | (aroonu_14_1h_lt_70))
+            # 1h & 4h down move, 15m & 1d high
+            & ((rsi_3_1h_gt_55) | (rsi_3_4h_gt_55) | (stochrsi_k_15m_lt_60) | (stochrsi_k_1d_lt_60))
             # 1h down move, 1d high, 15m still high
             & ((rsi_3_1h_gt_55) | (rsi_14_1d_lt_60) | (aroonu_14_15m_lt_50) | (stochrsi_k_1d_lt_70))
             # 1h & 4h down move, 1h high, 4h still not low enough
