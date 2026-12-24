@@ -6431,15 +6431,19 @@ class NostalgiaForInfinityX8(IStrategy):
       else:
         leverage_override = self.futures_mode_leverage_short
     if leverage_override is not None:
-      return leverage_override
+      leverage = leverage_override
+    else:
+      long_rebuy_mode_tags = self.long_rebuy_mode_tags
+      long_grind_mode_tags = self.long_grind_mode_tags
+      if all(c in long_rebuy_mode_tags for c in enter_tags):
+        leverage = self.futures_mode_leverage_rebuy_mode
+      elif all(c in long_grind_mode_tags for c in enter_tags):
+        leverage = self.futures_mode_leverage_grind_mode
+      else:
+        leverage = self.futures_mode_leverage
 
-    long_rebuy_mode_tags = self.long_rebuy_mode_tags
-    long_grind_mode_tags = self.long_grind_mode_tags
-    if all(c in long_rebuy_mode_tags for c in enter_tags):
-      return self.futures_mode_leverage_rebuy_mode
-    elif all(c in long_grind_mode_tags for c in enter_tags):
-      return self.futures_mode_leverage_grind_mode
-    return self.futures_mode_leverage
+    # Leave room for de-risk and round the cap down for integer-only venues such as Hyperliquid.
+    return max(1.0, min(leverage, max_leverage // 2.0))
 
   # Correct Min Stake
   # ---------------------------------------------------------------------------------------------

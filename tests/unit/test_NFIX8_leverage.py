@@ -102,8 +102,33 @@ def test_legacy_top_level_precedence_and_instance_isolation(strategy_config):
   assert actual == (3.0, 5.0)
 
 
+@pytest.mark.parametrize(
+  "side,tag,requested,cap,expected",
+  [
+    ("long", "1", 3.0, 3.0, 1.0),
+    ("short", "605", 3.0, 3.0, 1.0),
+    ("short", "501", 3.0, 5.0, 2.0),
+    ("long", "1", 3.0, 6.0, 3.0),
+    ("short", "561 562", 3.0, 10.0, 3.0),
+    ("short", "620", 1.5, 5.0, 1.5),
+    ("long", "1", 0.5, 10.0, 1.0),
+    ("long", "61 62", 3.0, 5.0, 2.0),
+    ("long", "120", 3.0, 1.0, 1.0),
+  ],
+)
+def test_legacy_leverage_is_capped_at_half_the_exchange_maximum(strategy_config, side, tag, requested, cap, expected):
+  strategy_config.update(
+    futures_mode_leverage=requested,
+    futures_mode_leverage_rebuy_mode=requested,
+    futures_mode_leverage_grind_mode=requested,
+  )
+  strategy = NostalgiaForInfinityX8(strategy_config)
+
+  assert strategy.leverage("BTC/USDT:USDT", NOW, 100.0, 1.0, cap, tag, side) == expected
+
+
 @pytest.mark.parametrize("side,tag,suffix,legacy", ROUTES)
-@pytest.mark.parametrize("requested,cap,expected", [(3.0, 10.0, 3.0), (7.0, 5.0, 5.0), (0.5, 10.0, 1.0)])
+@pytest.mark.parametrize("requested,cap,expected", [(3.0, 10.0, 3.0), (7.0, 5.0, 2.0), (0.5, 10.0, 1.0)])
 def test_engine_passes_selected_leverage_to_stake_and_exchange_limits(
   strategy_config, side, tag, suffix, legacy, requested, cap, expected
 ):
