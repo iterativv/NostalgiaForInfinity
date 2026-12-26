@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.1.102"
+    return "v18.1.103"
 
   stoploss = -0.99
 
@@ -19435,11 +19435,13 @@ class NostalgiaForInfinityX8(IStrategy):
             # 1d down move, 1h still not low enough
             & ((rsi_3_1d_gt_5) | (stochrsi_k_1h_lt_20))
             # 1h & 4h high, 4h overbought
-            & ((aroonu_14_1h_lt_60) | aroonu_14_4h_lt_100 | (roc_9_4h_lt_30))
+            & ((aroonu_14_1h_lt_60) | (aroonu_14_4h_lt_100) | (roc_9_4h_lt_30))
             # 4h & 1d high, 4h overbought
-            & ((aroonu_14_4h_lt_60) | aroonu_14_1d_lt_100 | (roc_9_4h_lt_40))
+            & ((aroonu_14_4h_lt_60) | (aroonu_14_1d_lt_100) | (roc_9_4h_lt_40))
             # 4h & 1d high,1d overbought
-            & (aroonu_14_4h_lt_70 | aroonu_14_1d_lt_100 | roc_9_1d_lt_50)
+            & (aroonu_14_4h_lt_70 | (aroonu_14_1d_lt_100) | (roc_9_1d_lt_50))
+            # 4h high, 4h & 1d downtrend
+            & ((aroonu_14_4h_lt_70) | (roc_9_4h_gt_neg_10) | (roc_9_1d_gt_neg_20))
             # 1d red, 4h down move, 1h still high
             & ((change_pct_1d_gt_neg_30) | (rsi_3_4h_gt_30) | (stochrsi_k_1h_lt_50))
             # 1d top wick, 4h down move, 1d high
