@@ -70,7 +70,7 @@ class NostalgiaForInfinityX8(IStrategy):
   INTERFACE_VERSION = 3
 
   def version(self) -> str:
-    return "v18.1.103"
+    return "v18.1.104"
 
   stoploss = -0.99
 
@@ -65233,6 +65233,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_ema_16 * 1.025))
       and ((last_rsi_3_1h < 75.0) or (last_aroonu_14_1d > 30.0))
       and ((last_rsi_3_1h < 65.0) or (last_aroonu_14_1h > 0.0))
+      and ((last_rsi_3_4h < 80.0) or (last_roc_9_1d < 40.0))
       and ((last_aroonu_14_1h > 0.0) or (last_aroonu_14_1d > 0.0))
       and ((last_aroonu_14_1d > 0.0) or (last_stochrsi_k_1h > 10.0))
       and ((last_stochrsi_k_1h > 40.0) or (last_roc_9_1d < 40.0))
@@ -65270,10 +65271,13 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_ema_12 * 1.020))
       and ((last_rsi_3_1h < 85.0) or (last_aroonu_14_4h > 10.0))
       and ((last_rsi_3_1h < 80.0) or (last_rsi_3_1d < 80.0))
+      and ((last_rsi_3_1h < 80.0) or (last_aroonu_14_1h > 20.0))
       and ((last_rsi_3_1h < 80.0) or (last_aroonu_14_1h > 30.0) or (last_roc_9_1d < 20.0))
       and ((last_rsi_3_1h < 80.0) or (last_stochrsi_k_1d > 30.0))
       and ((last_rsi_3_1h < 75.0) or (last_stochrsi_k_1h > 30.0))
+      and ((last_rsi_3_1h < 70.0) or (last_rsi_3_4h < 60.0) or (last_aroonu_14_1d > 50.0))
       and ((last_rsi_3_4h < 70.0) or (last_stochrsi_k_4h > 40.0))
+      and ((last_rsi_3_4h > 10.0) or (last_roc_9_1d > -20.0))
       and ((last_aroonu_14_15m > 0.0) or (last_aroonu_14_1d > 0.0))
       and ((last_stochrsi_k_1h > 40.0) or (last_roc_9_1d < 40.0))
     ):
@@ -65293,6 +65297,7 @@ class NostalgiaForInfinityX8(IStrategy):
       # and (last_close < (last_close_min_48 * 1.10))
       and (last_close > (last_ema_26 * 1.030))
       and (last_close > (last_bbu * 1.001))
+      and ((last_rsi_3_1h < 80.0) or (last_aroonu_14_1h > 40.0))
       and ((last_rsi_3_1h < 70.0) or (last_stochrsi_k_4h > 20.0))
       and ((last_rsi_3_4h < 80.0) or (last_aroonu_14_1d > 0.0))
       and ((last_stochrsi_k_1h > 40.0) or (last_roc_9_1d < 40.0))
@@ -65327,6 +65332,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_high_max_12_4h * 0.40))
       and (last_rsi_20 > prev_rsi_20)
       and (last_close > (last_sma_16 * 1.040))
+      and ((last_rsi_3_1h > 10.0) or (last_stochrsi_k_1h > 10.0))
       and ((last_aroonu_14_1d > 0.0) or (last_roc_9_1d > -50.0))
     ):
       self._grind_entry_tag = "g6"
@@ -65376,6 +65382,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_close_min_48 * 1.10))
       and (last_close < (last_close_max_12 * 0.97))
       and ((last_rsi_3_4h > 5.0) or (last_aroonu_14_4h > 0.0))
+      and ((last_rsi_3_4h > 5.0) or (last_stochrsi_k_1h > 10.0))
     ):
       self._grind_entry_tag = "g9"
       return True
@@ -65398,6 +65405,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_cmf_20 < 0.0)
       and (last_close > (last_sma_30 * 1.035))
       and (last_close > (last_bbu * 1.000))
+      and ((last_rsi_3_1h < 60.0) or (last_aroonu_14_4h > 0.0))
       and ((last_rsi_3_4h < 90.0) or (last_stochrsi_k_1d > 20.0))
       and ((last_rsi_3_4h < 70.0) or (last_stochrsi_k_4h > 20.0))
     ):
@@ -65429,6 +65437,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_sma_9 < last_sma_21)
       and (last_close > (last_ema_100 * 1.025))
       and ((last_rsi_3_1h < 70.0) or (last_rsi_3_4h < 70.0) or (last_aroonu_14_4h > 30.0))
+      and ((last_rsi_3_1h < 60.0) or (last_aroonu_14_4h > 0.0))
       and ((last_rsi_3_1h > 20.0) or (last_aroonu_14_4h > 20.0))
       and ((last_rsi_3_4h < 70.0) or (last_aroonu_14_4h > 40.0) or (last_roc_9_1d < 15.0))
       and ((last_rsi_3_4h < 60.0) or (last_aroonu_14_4h > 0.0))
@@ -65549,6 +65558,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_rsi_3_1h < 70.0) or (last_aroonu_14_4h > 20.0))
       and ((last_rsi_3_1h < 70.0) or (last_roc_9_4h > -30.0) or (last_roc_9_1d > -30.0))
       and ((last_rsi_3_1h < 50.0) or (last_roc_9_1d > -60.0))
+      and ((last_rsi_3_1h > 25.0) or (last_stochrsi_k_1h > 10.0))
       and ((last_rsi_3_4h < 60.0) or (last_aroonu_14_4h > 10.0))
       and ((last_rsi_3_4h < 55.0) or (last_aroonu_14_4h > 0.0))
       and ((last_rsi_3_4h < 40.0) or (last_roc_9_4h > -40.0))
@@ -65570,6 +65580,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_rsi_14 > 65.0)
       and (last_aroonu_14_15m > 50.0)
       and (last_close > (last_ema_20 * 1.045))
+      and ((last_rsi_3_1h < 70.0) or (last_aroonu_14_4h > 0.0))
     ):
       self._grind_entry_tag = "g21"
       return True
@@ -65794,6 +65805,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_rsi_3_1h > 30.0) or (last_aroonu_14_4h > 0.0) or (last_stochrsi_k_1d > 10.0))
       and ((last_rsi_3_1h > 30.0) or (last_stochrsi_k_4h > 30.0) or (last_stochrsi_k_1d > 30.0))
       and ((last_rsi_3_1h > 25.0) or (last_stochrsi_k_1d > 10.0))
+      and ((last_rsi_3_1h > 20.0) or (last_rsi_3_4h > 35.0) or (last_stochrsi_k_1d > 30.0))
       and ((last_rsi_3_1h > 20.0) or (last_aroonu_14_4h > 20.0) or (last_aroonu_14_1d > 20.0))
       and ((last_rsi_3_1h > 15.0) or (last_stochrsi_k_4h > 30.0))
       and ((last_rsi_3_4h < 75.0) or (last_rsi_3_1d < 40.0) or (last_aroonu_14_4h > 50.0))
@@ -65875,6 +65887,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_aroonu_14_1h > 20.0) or (last_aroonu_14_1d > 10.0) or (last_stochrsi_k_1h > 20.0))
       and ((last_aroonu_14_1h > 10.0) or (last_aroonu_14_1d > 10.0))
       and ((last_aroonu_14_1h > 10.0) or (last_stochrsi_k_4h > 10.0))
+      and ((last_aroonu_14_1h > 10.0) or (last_stochrsi_k_1d > 30.0))
       and ((last_aroonu_14_1h > 10.0) or (last_stochrsi_k_1h > 10.0) or (last_roc_9_1d > -10.0))
       and ((last_aroonu_14_1h > 0.0) or (last_aroonu_14_4h > 10.0))
       and ((last_aroonu_14_1h > 0.0) or (last_stochrsi_k_1h > 20.0))
@@ -65934,6 +65947,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_rsi_3_1h < 80.0) or (last_rsi_3_4h < 70.0) or (last_stochrsi_k_4h > 40.0))
       and ((last_rsi_3_1h < 80.0) or (last_stochrsi_k_1h > 20.0))
       and ((last_rsi_3_1h < 80.0) or (last_stochrsi_k_4h > 30.0))
+      and ((last_rsi_3_1h < 80.0) or (last_roc_9_4h < 10.0))
       and ((last_rsi_3_1h < 70.0) or (last_stochrsi_k_1d > 10.0) or (last_roc_9_1d > -10.0))
       and ((last_rsi_3_1h < 70.0) or (last_rsi_3_1d < 70.0) or (last_stochrsi_k_1h > 30.0))
       and ((last_rsi_3_1h < 65.0) or (last_aroonu_14_1h > 30.0))
