@@ -6124,6 +6124,8 @@ class NostalgiaForInfinityX8(IStrategy):
       & ((rsi_3_4h_gt_5) | (rsi_3_1d_gt_5) | (cmf_20_1h_gt_neg_0_30) | (stochrsi_k_15m_lt_70) | (roc_9_1d_gt_neg_25))
       # 4h & 1d down move, 4h & 1d still high, 4h downtrend
       & ((rsi_3_4h_gt_10) | (rsi_3_1d_gt_30) | (aroonu_14_4h_lt_40) | (aroonu_14_1d_lt_40) | (roc_9_4h_gt_neg_20))
+      # 4h down move, 1h still high, 1h & 4h downtrend
+      & ((rsi_3_4h_gt_10) | (stochrsi_k_1h_lt_40) | (roc_9_1h_gt_neg_10) | (roc_9_4h_gt_neg_40))
       # 4h & 1d down move, 4h downtrend, 1d high, 4h downtrend
       & ((rsi_3_4h_gt_30) | (rsi_3_1d_gt_40) | (cmf_20_4h_gt_neg_0_40) | (aroonu_14_1d_lt_70) | (roc_9_4h_gt_neg_15))
       # 4h & 1d down move, 15m high, 1h & 4h still high
