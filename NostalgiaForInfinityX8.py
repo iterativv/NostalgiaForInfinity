@@ -6121,12 +6121,16 @@ class NostalgiaForInfinityX8(IStrategy):
       & ((rsi_3_1h_gt_60) | (rsi_3_4h_gt_65) | (stochrsi_k_15m_lt_80) | (roc_9_4h_lt_20) | (roc_9_1d_lt_30))
       # 1h down move, 1h & 4h & 1d high, 4h overbought
       & ((rsi_3_1h_gt_60) | (aroonu_14_1h_lt_90) | (aroonu_14_4h_lt_100) | (aroonu_14_1d_lt_100) | (roc_9_4h_lt_20))
+      # 4h & 1d down move, 1d still high, 1h & 4h downtrend
+      & ((rsi_3_4h_gt_3) | (rsi_3_1d_gt_30) | (aroonu_14_1d_lt_50) | (roc_9_1h_gt_neg_10) | (roc_9_4h_gt_neg_40))
       # 4h & 1d down move, 1h downtrend, 15m high, 1d downtrend
       & ((rsi_3_4h_gt_5) | (rsi_3_1d_gt_5) | (cmf_20_1h_gt_neg_0_30) | (stochrsi_k_15m_lt_70) | (roc_9_1d_gt_neg_25))
       # 4h & 1d down move, 4h & 1d still high, 4h downtrend
       & ((rsi_3_4h_gt_10) | (rsi_3_1d_gt_30) | (aroonu_14_4h_lt_40) | (aroonu_14_1d_lt_40) | (roc_9_4h_gt_neg_20))
       # 4h down move, 1h still high, 1h & 4h downtrend
       & ((rsi_3_4h_gt_10) | (stochrsi_k_1h_lt_40) | (roc_9_1h_gt_neg_10) | (roc_9_4h_gt_neg_40))
+      # 4h & 1d down move, 4h high, 1d high & overbought
+      & ((rsi_3_4h_gt_25) | (rsi_3_1d_gt_60) | (aroonu_14_4h_lt_60) | (aroonu_14_1d_lt_60) | (roc_9_1d_lt_60))
       # 4h & 1d down move, 4h downtrend, 1d high, 4h downtrend
       & ((rsi_3_4h_gt_30) | (rsi_3_1d_gt_40) | (cmf_20_4h_gt_neg_0_40) | (aroonu_14_1d_lt_70) | (roc_9_4h_gt_neg_15))
       # 4h & 1d down move, 15m high, 1h & 4h still high
