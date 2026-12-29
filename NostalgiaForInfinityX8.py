@@ -5,6 +5,7 @@ import rapidjson
 import numpy as np
 import talib.abstract as ta
 import pandas as pd
+from freqtrade.exchange import amount_to_contract_precision
 from freqtrade.strategy.interface import IStrategy
 from freqtrade.strategy import merge_informative_pair
 from pandas import DataFrame, Series
@@ -6452,6 +6453,16 @@ class NostalgiaForInfinityX8(IStrategy):
 
     # Leave room for de-risk and round the cap down for integer-only venues such as Hyperliquid.
     return max(1.0, min(leverage, max_leverage // 2.0))
+
+  @staticmethod
+  def _has_entry_amount(trade: Trade, stake: float, entry_rate: float) -> bool:
+    if trade.trading_mode != "futures":
+      return True
+
+    # Match Freqtrade's operation order: even a stake at the theoretical minimum can truncate to zero.
+    amount = (stake / entry_rate) * trade.leverage
+    amount = amount_to_contract_precision(amount, trade.amount_precision, trade.precision_mode, trade.contract_size)
+    return amount > 0.0
 
   # Correct Min Stake
   # ---------------------------------------------------------------------------------------------
@@ -44676,7 +44687,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -44798,7 +44809,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -44920,7 +44931,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -45069,7 +45080,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -45206,7 +45217,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -45345,7 +45356,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "buyback-entry",
@@ -45498,7 +45509,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "buyback-entry",
@@ -45651,7 +45662,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       send_msg(
         notification_msg(
@@ -47058,7 +47069,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -47172,7 +47183,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -47286,7 +47297,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -47416,7 +47427,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -47549,7 +47560,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -47689,7 +47700,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       if send_notifications:
         send_msg(
@@ -47833,7 +47844,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * rebuy_stakes[rebuy_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       if send_notifications:
         send_msg(
@@ -49800,7 +49811,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(grind_slice * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -49936,7 +49947,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(grind_slice * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50072,7 +50083,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(grind_slice * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50210,7 +50221,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(grind_slice * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50350,7 +50361,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(grind_slice * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -50503,7 +50514,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       if send_notifications:
         send_msg(
@@ -52616,6 +52627,7 @@ class NostalgiaForInfinityX8(IStrategy):
         # and ((num_open_grinds == 0) or (slice_profit < -0.03))
         and is_long_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -52763,6 +52775,7 @@ class NostalgiaForInfinityX8(IStrategy):
         # and ((num_open_grinds == 0) or (slice_profit < -0.03))
         and is_long_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -52902,6 +52915,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_long_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -52942,7 +52956,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         grind_profit = 0.0
         grind_profit_stake = 0.0
         if grind_1_sub_grind_count > 0:
@@ -53080,6 +53094,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_long_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -53218,6 +53233,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_long_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -53356,6 +53372,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_long_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -53502,6 +53519,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and (is_long_grind_entry or gd5_liquidation_rescue_eligible)
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         if gd5_liquidation_rescue_eligible:
           trade.set_custom_data(key="gd5_liquidation_rescue_used", value=True)
@@ -53643,6 +53661,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_long_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -53788,6 +53807,7 @@ class NostalgiaForInfinityX8(IStrategy):
         )
         and is_long_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -54579,7 +54599,7 @@ class NostalgiaForInfinityX8(IStrategy):
           buy_amount = max_stake
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         send_msg(
           notification_msg(
@@ -54620,7 +54640,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -54657,7 +54677,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * regular_mode_grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None, "", is_derisk
       grind_profit = 0.0
       grind_profit_stake = 0.0
@@ -54782,7 +54802,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_2_stakes[grind_2_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -54907,7 +54927,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_3_stakes[grind_3_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -55032,7 +55052,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_4_stakes[grind_4_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -55157,7 +55177,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_5_stakes[grind_5_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -55282,7 +55302,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_6_stakes[grind_6_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -55618,7 +55638,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount <= max_stake:
+        if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
           dp.send_msg(
             self.notification_msg(
               "rebuy",
@@ -55812,7 +55832,7 @@ class NostalgiaForInfinityX8(IStrategy):
           buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
           if buy_amount < (min_stake * 1.5):
             buy_amount = min_stake * 1.5
-          if buy_amount <= max_stake:
+          if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
             if send_notifications:
               dp.send_msg(
                 self.notification_msg(
@@ -56007,7 +56027,7 @@ class NostalgiaForInfinityX8(IStrategy):
             buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
             if buy_amount < (min_stake * 1.5):
               buy_amount = min_stake * 1.5
-            if buy_amount <= max_stake:
+            if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
               if send_notifications:
                 dp.send_msg(
                   self.notification_msg(
@@ -59829,7 +59849,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -59951,7 +59971,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -60073,7 +60093,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -60210,7 +60230,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -60347,7 +60367,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -60480,7 +60500,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "buyback-entry",
@@ -60631,7 +60651,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "buyback-entry",
@@ -60782,7 +60802,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       send_msg(
         notification_msg(
@@ -62270,7 +62290,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -62382,7 +62402,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -62494,7 +62514,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -62622,7 +62642,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -62753,7 +62773,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         send_msg(
           notification_msg(
             "grinding-entry",
@@ -62865,7 +62885,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * rebuy_stakes[rebuy_sub_grind_count] / trade_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None
       send_msg(
         notification_msg(
@@ -64601,7 +64621,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(slice_amount * grind_1_stakes[grind_1_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64711,7 +64731,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(slice_amount * grind_2_stakes[grind_2_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64821,7 +64841,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(slice_amount * grind_3_stakes[grind_3_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -64933,7 +64953,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(slice_amount * grind_4_stakes[grind_4_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -65047,7 +65067,7 @@ class NostalgiaForInfinityX8(IStrategy):
       )
     ):
       buy_amount = max(slice_amount * grind_5_stakes[grind_5_sub_grind_count] / trade_leverage, grind_min)
-      if min_stake <= buy_amount <= max_stake:
+      if min_stake <= buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         if send_notifications:
           send_msg(
             notification_msg(
@@ -67019,6 +67039,7 @@ class NostalgiaForInfinityX8(IStrategy):
         # and ((num_open_grinds == 0) or (slice_profit > 0.03))
         and is_short_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67164,6 +67185,7 @@ class NostalgiaForInfinityX8(IStrategy):
         # and ((num_open_grinds == 0) or (slice_profit > 0.03))
         and is_short_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67301,6 +67323,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_short_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67341,7 +67364,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount <= max_stake:
+      if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
         grind_profit = 0.0
         grind_profit_stake = 0.0
         if grind_1_sub_grind_count > 0:
@@ -67477,6 +67500,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_short_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67613,6 +67637,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_short_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67749,6 +67774,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_short_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -67893,6 +67919,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and (is_short_grind_entry or gd5_liquidation_rescue_eligible)
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         if gd5_liquidation_rescue_eligible:
           trade.set_custom_data(key="gd5_liquidation_rescue_used", value=True)
@@ -68032,6 +68059,7 @@ class NostalgiaForInfinityX8(IStrategy):
         and is_short_grind_entry
         and is_not_trade_max_stake
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -68175,6 +68203,7 @@ class NostalgiaForInfinityX8(IStrategy):
         )
         and is_short_grind_entry
         and buy_amount <= max_stake
+        and self._has_entry_amount(trade, buy_amount, current_entry_rate)
       ):
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -68892,7 +68921,7 @@ class NostalgiaForInfinityX8(IStrategy):
           buy_amount = max_stake
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         send_msg(
           notification_msg(
@@ -68933,7 +68962,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -68970,7 +68999,7 @@ class NostalgiaForInfinityX8(IStrategy):
       buy_amount = slice_amount * regular_mode_grind_1_stakes[grind_1_sub_grind_count] / stake_scale_leverage
       if buy_amount < (min_stake * 1.5):
         buy_amount = min_stake * 1.5
-      if buy_amount > max_stake:
+      if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
         return None, "", is_derisk
       grind_profit = 0.0
       grind_profit_stake = 0.0
@@ -69095,7 +69124,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_2_stakes[grind_2_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -69220,7 +69249,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_3_stakes[grind_3_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -69345,7 +69374,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_4_stakes[grind_4_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -69470,7 +69499,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_5_stakes[grind_5_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -69595,7 +69624,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * regular_mode_grind_6_stakes[grind_6_sub_grind_count] / stake_scale_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount > max_stake:
+        if buy_amount > max_stake or not self._has_entry_amount(trade, buy_amount, current_entry_rate):
           return None, "", is_derisk
         grind_profit = 0.0
         grind_profit_stake = 0.0
@@ -69921,7 +69950,7 @@ class NostalgiaForInfinityX8(IStrategy):
         buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
         if buy_amount < (min_stake * 1.5):
           buy_amount = min_stake * 1.5
-        if buy_amount <= max_stake:
+        if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
           dp.send_msg(
             self.notification_msg(
               "rebuy",
@@ -70109,7 +70138,7 @@ class NostalgiaForInfinityX8(IStrategy):
           buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
           if buy_amount < (min_stake * 1.5):
             buy_amount = min_stake * 1.5
-          if buy_amount <= max_stake:
+          if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
             stake_currency = config["stake_currency"]
             stake_fmt = ".8f" if stake_currency in ("BTC", "ETH", "BNB", "SOL") else ".3f"
             send_notifications = not self.is_backtest_mode()
@@ -70303,7 +70332,7 @@ class NostalgiaForInfinityX8(IStrategy):
             buy_amount = slice_amount * rebuy_mode_stakes[sub_grind_count] / trade_leverage
             if buy_amount < (min_stake * 1.5):
               buy_amount = min_stake * 1.5
-            if buy_amount <= max_stake:
+            if buy_amount <= max_stake and self._has_entry_amount(trade, buy_amount, current_entry_rate):
               stake_currency = config["stake_currency"]
               stake_fmt = ".8f" if stake_currency in ("BTC", "ETH", "BNB", "SOL") else ".3f"
               send_notifications = not self.is_backtest_mode()
