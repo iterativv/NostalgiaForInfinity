@@ -8,6 +8,7 @@ import pandas as pd
 from freqtrade.exchange import amount_to_contract_precision
 from freqtrade.strategy.interface import IStrategy
 from freqtrade.strategy import merge_informative_pair
+from freqtrade.util import FtPrecise
 from pandas import DataFrame, Series
 from functools import reduce
 from freqtrade.persistence import Trade, Order
@@ -6522,6 +6523,75 @@ class NostalgiaForInfinityX8(IStrategy):
       cap = first_cost * self.system_v4_grind_5_liquidation_rescue_max_stake / trade.leverage
       room = min(room, cap - trade.stake_amount)
     return self._entry_stake(trade, stake, entry_rate, max_stake, room)
+
+  @staticmethod
+  def _exit_stake(trade: Trade, quantity: float, stake: float) -> float:
+    if trade.trading_mode != "futures" or trade.amount_precision is None or trade.precision_mode is None:
+      return stake
+
+    # Truncate the selected coins first. Never borrow a contract from the remaining position.
+    precision = (trade.amount_precision, trade.precision_mode, trade.contract_size)
+    target = amount_to_contract_precision(quantity, *precision)
+    if target <= 0.0:
+      return 0.0
+    if target == trade.amount:
+      return trade.stake_amount
+
+    # Freqtrade converts the negative callback stake back to coins on the trade's entry basis.
+    position = FtPrecise(trade.amount)
+    basis = FtPrecise(trade.stake_amount)
+
+    def exit_quantity(value: float) -> float:
+      amount = abs(float(FtPrecise(-value) * position / basis))
+      return amount_to_contract_precision(amount, *precision)
+
+    if exit_quantity(stake) == target:
+      return stake
+
+    # Move just above the contract boundary, and accept only the exact intended order size.
+    corrected = float(np.nextafter(float(FtPrecise(target) * basis / position), np.inf))
+    return corrected if corrected <= trade.stake_amount and exit_quantity(corrected) == target else 0.0
+
+  @staticmethod
+  def _v4_grind_quantity(trade: Trade, orders: list[Order], quantity: float) -> float:
+    # A float sum of whole lots can already be one tick short when truncated (0.06 + 0.01).
+    if trade.trading_mode == "futures" and len(orders) > 1:
+      return float(sum((FtPrecise(order.safe_filled) for order in orders), FtPrecise(0)))
+    return quantity
+
+  @staticmethod
+  def _v4_level_quantity(trade: Trade, entry: Order, fraction: float) -> float:
+    if trade.trading_mode == "futures":
+      return float(FtPrecise(entry.safe_filled) * FtPrecise(fraction))
+    return entry.safe_filled * fraction
+
+  def _v4_retry_stake(self, trade: Trade, order: Order, rate: float, min_stake: float) -> float:
+    quantity = order.safe_remaining
+    # Correct subtraction roundoff only. Honor a different remainder reported by the exchange.
+    if trade.trading_mode == "futures" and quantity == order.safe_amount - order.safe_filled:
+      quantity = float(FtPrecise(order.safe_amount) - FtPrecise(order.safe_filled))
+    quantity = min(quantity, trade.amount)
+    remaining = (trade.amount - quantity) * rate / trade.leverage
+    if quantity * rate / trade.leverage <= min_stake or 0.0 < remaining < min_stake * 1.55:
+      return 0.0
+    return self._exit_stake(trade, quantity, quantity * trade.stake_amount / trade.amount)
+
+  def _v4_reduction(
+    self, trade: Trade, quantity: float, rate: float, min_stake: float, *, allow_clip: bool = True
+  ) -> tuple[float, float]:
+    value = quantity * rate / trade.leverage
+    current = trade.amount * rate / trade.leverage
+    reserve = min_stake * 1.55
+    if current - value < reserve:
+      if not allow_clip:
+        return 0.0, 0.0
+      value = current - reserve
+      quantity = value * trade.leverage / rate
+    if value <= min_stake:
+      return value, 0.0
+
+    stake = value * trade.leverage * (trade.stake_amount / trade.amount) / rate
+    return value, self._exit_stake(trade, quantity, stake)
 
   # Correct Min Stake
   # ---------------------------------------------------------------------------------------------
@@ -48926,14 +48996,8 @@ class NostalgiaForInfinityX8(IStrategy):
         "buyback_1_derisk",
         "partial_exit",
       ):
-        partial_exit_amount = min(partial_exit.safe_remaining, trade_amount)
-        exit_amount = partial_exit_amount * exit_rate / trade_leverage
-        ft_exit_amount = partial_exit_amount * trade_stake_amount / trade_amount
-        remaining_stake = (trade_amount - partial_exit_amount) * exit_rate / trade_leverage
-        partial_exit_min_stake = min_stake or 0.0
-        if exit_amount > partial_exit_min_stake and (
-          remaining_stake == 0.0 or remaining_stake >= partial_exit_min_stake * 1.55
-        ):
+        ft_exit_amount = self._v4_retry_stake(trade, partial_exit, exit_rate, min_stake)
+        if ft_exit_amount > 0.0:
           return -ft_exit_amount, partial_exit_tag
         # Do not clip or enlarge the recovery; leave other position management reachable.
 
@@ -49667,11 +49731,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and profit_stake < slice_amount * derisk_1_threshold / trade_leverage
       and not derisk_hold()
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_1_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_1_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -49702,11 +49766,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and profit_stake < slice_amount * derisk_2_threshold / trade_leverage
       and not derisk_hold()
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_2_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_2_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -49735,11 +49799,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and not is_rebuy_mode
       and (force_derisk_3 or (profit_stake < slice_amount * derisk_3_threshold / trade_leverage and not derisk_hold()))
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_3_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_3_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -49769,11 +49833,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and not is_rebuy_mode
       and profit_stake < (slice_amount * derisk_4_threshold / trade_leverage)
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_4_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_4_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -49862,15 +49926,14 @@ class NostalgiaForInfinityX8(IStrategy):
         grind_amount = sum(order.safe_filled for order in selected_orders)
       if not is_futures_mode and any(order.safe_fee_base for order in selected_orders):
         grind_amount = sum(order.safe_amount_after_fee for order in selected_orders)
-      sell_amount = grind_amount * exit_rate / trade_leverage
       if is_system_v4_1:
+        sell_amount = grind_amount * exit_rate / trade_leverage
         ft_amount = self._grind_first_reduction(trade, grind_amount, exit_rate, min_stake)
-        return selected_orders, grind_amount, sell_amount, ft_amount
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
+      else:
         # Unlike short, long keeps native clipping into the quote reserve for a selected subset too.
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      return selected_orders, grind_amount, sell_amount, ft_amount if sell_amount > min_stake else 0.0
+        grind_amount = self._v4_grind_quantity(trade, selected_orders, grind_amount)
+        sell_amount, ft_amount = self._v4_reduction(trade, grind_amount, exit_rate, min_stake)
+      return selected_orders, grind_amount, sell_amount, ft_amount
 
     # Grinding 1
 
@@ -51882,21 +51945,15 @@ class NostalgiaForInfinityX8(IStrategy):
       stake_currency = self.config["stake_currency"]
       stake_fmt = ".8f" if stake_currency in ("BTC", "ETH", "BNB", "SOL") else ".3f"
       trade_pair = trade.pair
-      trade_leverage = trade.leverage
-      trade_amount = trade.amount
-      trade_stake_amount = trade.stake_amount
       exit_quantity = grind_total_amount
       if not self.is_futures_mode and any(order.safe_fee_base for order in grind_open_orders):
         exit_quantity = sum(order.safe_amount_after_fee for order in grind_open_orders)
-      exit_amount = exit_quantity * exit_rate / trade_leverage
       if self.is_system_v4_1(trade):
+        exit_amount = exit_quantity * exit_rate / trade.leverage
         ft_exit_amount = self._grind_first_reduction(trade, exit_quantity, exit_rate, min_stake)
       else:
-        if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-        if exit_amount <= min_stake:
-          return None, None
+        exit_quantity = self._v4_grind_quantity(trade, grind_open_orders, exit_quantity)
+        exit_amount, ft_exit_amount = self._v4_reduction(trade, exit_quantity, exit_rate, min_stake)
       if ft_exit_amount > 0.0:
         self.dp.send_msg(
           self.notification_msg(
@@ -63880,14 +63937,8 @@ class NostalgiaForInfinityX8(IStrategy):
         "grind_5_derisk",
         "partial_exit",
       ):
-        partial_exit_amount = min(partial_exit.safe_remaining, trade_amount)
-        exit_amount = partial_exit_amount * exit_rate / trade_leverage
-        ft_exit_amount = partial_exit_amount * trade_stake_amount / trade_amount
-        remaining_stake = (trade_amount - partial_exit_amount) * exit_rate / trade_leverage
-        partial_exit_min_stake = min_stake or 0.0
-        if exit_amount > partial_exit_min_stake and (
-          remaining_stake == 0.0 or remaining_stake >= partial_exit_min_stake * 1.55
-        ):
+        ft_exit_amount = self._v4_retry_stake(trade, partial_exit, exit_rate, min_stake)
+        if ft_exit_amount > 0.0:
           return -ft_exit_amount, partial_exit_tag
         # Do not clip or enlarge the recovery; leave other position management reachable.
 
@@ -64539,11 +64590,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and profit_stake < slice_amount * derisk_1_threshold / trade_leverage
       and not derisk_hold()
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_1_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_1_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -64574,11 +64625,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and profit_stake < slice_amount * derisk_2_threshold / trade_leverage
       and not derisk_hold()
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_2_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_2_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -64607,11 +64658,11 @@ class NostalgiaForInfinityX8(IStrategy):
       and not is_rebuy_mode
       and (force_derisk_3 or (profit_stake < slice_amount * derisk_3_threshold / trade_leverage and not derisk_hold()))
     ):
-      sell_amount = filled_entries[0].safe_filled * derisk_3_stake * exit_rate / trade_leverage
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_sell_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
+      quantity = self._v4_level_quantity(trade, filled_entries[0], derisk_3_stake)
+      sell_amount, ft_sell_amount = self._v4_reduction(trade, quantity, exit_rate, min_stake)
       if sell_amount > min_stake:
+        if ft_sell_amount == 0.0:
+          return None
         grind_profit = 0.0
         if send_notifications:
           send_msg(
@@ -64715,17 +64766,16 @@ class NostalgiaForInfinityX8(IStrategy):
         elif short_grind_derisk_mode == "keep_latest":
           selected_orders = grind_orders[1:]
           grind_amount = sum(order.safe_filled for order in selected_orders)
-      sell_amount = grind_amount * exit_rate / trade_leverage
       if is_system_v4_1:
+        sell_amount = grind_amount * exit_rate / trade_leverage
         ft_amount = self._grind_first_reduction(trade, grind_amount, exit_rate, min_stake)
-        return selected_orders, grind_amount, sell_amount, ft_amount
-      if ((current_stake_amount / trade_leverage) - sell_amount) < (min_stake * 1.55):
-        # Keep native aggregate clipping, but never tag a subset that cannot be ordered in full.
-        if selected_orders is not grind_orders:
-          return selected_orders, grind_amount, 0.0, 0.0
-        sell_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-      ft_amount = sell_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-      return selected_orders, grind_amount, sell_amount, ft_amount if sell_amount > min_stake else 0.0
+      else:
+        # Never tag a subset that cannot be ordered in full.
+        grind_amount = self._v4_grind_quantity(trade, selected_orders, grind_amount)
+        sell_amount, ft_amount = self._v4_reduction(
+          trade, grind_amount, exit_rate, min_stake, allow_clip=selected_orders is grind_orders
+        )
+      return selected_orders, grind_amount, sell_amount, ft_amount
 
     # Grinding 1
 
@@ -66351,18 +66401,12 @@ class NostalgiaForInfinityX8(IStrategy):
       stake_currency = self.config["stake_currency"]
       stake_fmt = ".8f" if stake_currency in ("BTC", "ETH", "BNB", "SOL") else ".3f"
       trade_pair = trade.pair
-      trade_leverage = trade.leverage
-      trade_amount = trade.amount
-      trade_stake_amount = trade.stake_amount
-      exit_amount = grind_total_amount * exit_rate / trade_leverage
       if self.is_system_v4_1(trade):
+        exit_amount = grind_total_amount * exit_rate / trade.leverage
         ft_exit_amount = self._grind_first_reduction(trade, grind_total_amount, exit_rate, min_stake)
       else:
-        if ((current_stake_amount / trade_leverage) - exit_amount) < (min_stake * 1.55):
-          exit_amount = (trade_amount * exit_rate / trade_leverage) - (min_stake * 1.55)
-        ft_exit_amount = exit_amount * trade_leverage * (trade_stake_amount / trade_amount) / exit_rate
-        if exit_amount <= min_stake:
-          return None, None
+        grind_total_amount = self._v4_grind_quantity(trade, grind_open_orders, grind_total_amount)
+        exit_amount, ft_exit_amount = self._v4_reduction(trade, grind_total_amount, exit_rate, min_stake)
       if ft_exit_amount > 0.0:
         self.dp.send_msg(
           self.notification_msg(
