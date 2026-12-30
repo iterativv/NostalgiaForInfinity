@@ -65647,6 +65647,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_sma_16 * 1.040))
       and ((last_rsi_3_1h > 10.0) or (last_stochrsi_k_1h > 10.0))
       and ((last_aroonu_14_1d > 0.0) or (last_roc_9_1d > -50.0))
+      and ((last_stochrsi_k_1h > 20.0) or (last_roc_9_1d < 40.0))
     ):
       self._grind_entry_tag = "g6"
       return True
@@ -65801,6 +65802,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and ((last_rsi_3_1h < 70.0) or (last_stochrsi_k_1h > 20.0))
       and ((last_rsi_3_4h < 70.0) or (last_stochrsi_k_4h > 20.0))
       and ((last_rsi_3_1d < 70.0) or (last_stochrsi_k_1d > 20.0))
+      and ((last_stochrsi_k_1h > 50.0) or (last_roc_9_1d < 40.0))
     ):
       self._grind_entry_tag = "g15"
       return True
@@ -65813,6 +65815,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_rsi_14 > 65.0)
       and (last_close > (last_ema_12 * 1.035))
       and (last_close > (last_bbu * 1.001))
+      and ((last_stochrsi_k_1h > 40.0) or (last_roc_9_1d < 40.0))
       and ((last_stochrsi_k_4h > 10.0) or (last_roc_9_1d < 50.0))
     ):
       self._grind_entry_tag = "g16"
@@ -65842,6 +65845,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_rsi_14 > 60.0)
       and (last_close > (last_ema_26 * 1.030))
       and (last_close > (last_bbu * 1.001))
+      and ((last_stochrsi_k_1h > 20.0) or (last_roc_9_1d < 40.0))
     ):
       self._grind_entry_tag = "g18"
       return True
@@ -65899,6 +65903,7 @@ class NostalgiaForInfinityX8(IStrategy):
       and (last_close > (last_ema_20 * 1.045))
       and ((last_rsi_3_1h < 70.0) or (last_aroonu_14_4h > 0.0))
       and ((last_rsi_3_4h < 95.0) or (last_roc_9_1d < 80.0))
+      and ((last_stochrsi_k_1h > 40.0) or (last_roc_9_1d < 40.0))
       and ((last_stochrsi_k_4h > 10.0) or (last_roc_9_1d < 50.0))
     ):
       self._grind_entry_tag = "g21"
