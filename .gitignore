@@ -165,3 +165,6 @@ config*.json
 *.sqlite-shm
 *.sqlite-wal
 .env**
+
+# Written by tools/attention_blacklist.py
+configs/blacklist-*-attention.json
